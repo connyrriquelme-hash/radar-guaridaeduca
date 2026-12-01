@@ -40,6 +40,7 @@ import { CierreAnualPME } from './components/CierreAnualPME';
 import { InformeEjecutivoPrint } from './components/InformeEjecutivoPrint';
 import { DossierCierrePrint } from './components/DossierCierrePrint';
 import { ModalAccesoDirectivo } from './components/ModalAccesoDirectivo';
+import { ToastContainer, type ToastItem } from './components/ToastContainer';
 import { MESES_ESCOLARES } from './components/formatters';
 
 type VistaActiva = 'tablero' | 'perfilador' | 'pme_relojes' | 'auditoria_ia' | 'cierre_anual';
@@ -87,6 +88,15 @@ export function App() {
     proveedor: 'groq' | 'gemini' | 'ninguno';
     modelo: string | null;
   }>({ proveedor: 'ninguno', modelo: null });
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const notificar = (mensaje: string, tipo: 'success' | 'info' = 'success') => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, mensaje, tipo }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
+  };
 
   useEffect(() => {
     fetch('/api/health')
@@ -206,6 +216,7 @@ export function App() {
     setContextoReal(nuevoCtx);
     setModoReal(true);
     setVista('tablero');
+    notificar(`Establecimiento ${nuevoCtx.perfil.nombre} registrado en D1`);
   };
 
   const manejarAccionCreada = (accion: AccionPmeSnapshot) => {
@@ -220,6 +231,7 @@ export function App() {
         acciones_pme: [...contextoActivo.acciones_pme, accion],
       });
     }
+    notificar(`Acción ${accion.codigo_accion} incorporada y KPIs recalculados`);
   };
 
   const manejarProtocoloCreado = (protocolo: ProtocoloReloj) => {
@@ -234,6 +246,7 @@ export function App() {
         protocolos_activos: [protocolo, ...contextoActivo.protocolos_activos],
       });
     }
+    notificar(`Protocolo ${protocolo.codigo_caso_anonimo} activado`);
   };
 
   const manejarEvidenciaCargada = (accionId: string, nivel: 1 | 2 | 3, titulo: string) => {
@@ -256,16 +269,24 @@ export function App() {
         acciones_pme: actualizar(contextoActivo.acciones_pme),
       });
     }
+    notificar(`Evidencia Nivel ${nivel} validada; Concreción Real actualizada`);
   };
 
   const cerrarSesion = async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setAutenticado(false);
+    notificar('Sesión directiva cerrada', 'info');
   };
 
   const dispararImpresion = (modo: ModoImpresion) => {
     setModoImpresion(modo);
-    setTimeout(() => window.print(), 60);
+    notificar(
+      modo === 'dossier_cierre'
+        ? 'Preparando Dossier de Cierre Anual (PDF A4)...'
+        : 'Preparando Informe Ejecutivo (PDF A4)...',
+      'info'
+    );
+    setTimeout(() => window.print(), 90);
   };
 
   const navItems: {
@@ -296,8 +317,8 @@ export function App() {
   return (
     <>
       <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200 print:hidden">
-        {/* Navegación Lateral */}
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors duration-200 lg:flex">
+        {/* Navegación Lateral Fija */}
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors duration-200 lg:flex">
           <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-5 py-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
               <Radar className="h-5 w-5" />
@@ -332,7 +353,7 @@ export function App() {
                     {item.label}
                   </span>
                   {item.badge && (
-                    <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
                       {item.badge}
                     </span>
                   )}
@@ -556,6 +577,7 @@ export function App() {
                 onResultadoCambio={setAuditoriaIa}
                 onExportarPdf={() => dispararImpresion('informe_ejecutivo')}
                 onRequiereLogin={() => setModalAuthAbierto(true)}
+                onNotificar={notificar}
               />
             )}
             {vista === 'cierre_anual' && (
@@ -571,6 +593,7 @@ export function App() {
                 onEvidenciaCargada={manejarEvidenciaCargada}
                 onRequiereLogin={() => setModalAuthAbierto(true)}
                 onExportarDossierPdf={() => dispararImpresion('dossier_cierre')}
+                onNotificar={notificar}
               />
             )}
           </main>
@@ -582,7 +605,16 @@ export function App() {
         abierto={modalAuthAbierto}
         modoFallbackLocal={modoFallbackLocal}
         onCerrar={() => setModalAuthAbierto(false)}
-        onAutenticado={() => setAutenticado(true)}
+        onAutenticado={() => {
+          setAutenticado(true);
+          notificar('Sesión directiva iniciada correctamente');
+        }}
+      />
+
+      {/* Notificaciones Toast (ocultas al imprimir) */}
+      <ToastContainer
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />
 
       {/* Exportación Dual PDF (@media print en fondo blanco) */}

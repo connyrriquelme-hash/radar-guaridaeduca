@@ -139,7 +139,7 @@ INSERT OR REPLACE INTO catalogo_normativo (
     'Plan de Gestión de la Convivencia Educativa (PGCE)',
     'Ley N° 20.536 / Ley N° 21.809',
     'CONVIVENCIA', 'CONVIVENCIA', 'MENOS_GRAVE', 51, 500,
-    'PGCE anual con metas, responsables, presupuesto, cronograma y evidencias de ejecución alineadas al PME y aprobadas con el Consejo Escolar.',
+    'PGCE anual con metas, responsables, presupuesto, cronograma y evidencias de ejecución alineadas al PME y consultadas con el Consejo Escolar.',
     'ANUAL', '2026-04-30',
     1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1
 ),

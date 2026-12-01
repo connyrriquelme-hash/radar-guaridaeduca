@@ -194,7 +194,7 @@ export function PerfiladorNormativo({
             <SlidersHorizontal className="h-5 w-5 text-[var(--accent)]" />
             <div>
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                Perfilador Normativo Dinámico (Unión Discriminada Zod)
+                Perfilador Normativo Dinámico Institucional
               </h2>
               <p className="text-xs text-[var(--text-secondary)]">
                 Modifica dependencia, niveles y programas para recalcular en vivo la matriz fiscalizable SIE

@@ -43,6 +43,7 @@ interface CierreAnualPMEProps {
   onEvidenciaCargada: (accionId: string, nivel: 1 | 2 | 3, titulo: string) => void;
   onRequiereLogin: () => void;
   onExportarDossierPdf: () => void;
+  onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
 }
 
 type SubTab = 'csv' | 'finanzas' | 'aprendizajes' | 'dossier';
@@ -68,6 +69,7 @@ export function CierreAnualPME({
   onEvidenciaCargada,
   onRequiereLogin,
   onExportarDossierPdf,
+  onNotificar,
 }: CierreAnualPMEProps) {
   const [subTab, setSubTab] = useState<SubTab>('finanzas');
 
@@ -301,6 +303,7 @@ export function CierreAnualPME({
     try {
       await navigator.clipboard.writeText(texto);
       setCopiadoKey(key);
+      onNotificar?.('Texto copiado al portapapeles para Plataforma MINEDUC');
       setTimeout(() => setCopiadoKey(null), 1800);
     } catch {
       // Sin acceso a portapapeles
@@ -367,7 +370,7 @@ export function CierreAnualPME({
               Plantillas CSV Compatibles con Excel en Español de Chile (UTF-8 BOM + punto y coma)
             </h3>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Descarga una plantilla, complétala en Excel y súbela aquí para validar fila por fila con Zod antes de guardar en D1.
+              Descarga una plantilla, complétala en Excel y súbela aquí para validar fila por fila antes de registrar en la base institucional.
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -845,6 +848,50 @@ export function CierreAnualPME({
               </div>
             )}
           </div>
+
+          {!sintesisIa && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {[
+                {
+                  numero: '01',
+                  titulo: 'Balance de Concreción PME',
+                  desc: 'Síntesis ejecutiva por las 4 dimensiones PME diferenciando logros sustentados en evidencias N2/N3 de nudos críticos y decisiones de continuidad MINEDUC.',
+                },
+                {
+                  numero: '02',
+                  titulo: 'Ejecución Financiera SIE',
+                  desc: 'Consolidado presupuestario por fuente (SEP, PIE, Subvención General o Recursos Propios), concentración en RR.HH., saldos y observaciones de rendición.',
+                },
+                {
+                  numero: '03',
+                  titulo: 'Trayectoria DIA / SIGE',
+                  desc: 'Evolución comparada de aprendizajes (DIA Inicio → Intermedio → Cierre) junto a indicadores de asistencia, retención, aprobación y repitencia.',
+                },
+                {
+                  numero: '04',
+                  titulo: 'Compromisos 2027 y Cuenta Pública',
+                  desc: 'Borrador oficial de Cuenta Pública en 4 secciones editables y Top 5 prioridades estratégicas asignadas por cargo directivo para el próximo año escolar.',
+                },
+              ].map((card) => (
+                <div
+                  key={card.numero}
+                  className="radar-card rounded-xl border border-[var(--border-subtle)] p-5 transition-colors duration-200"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--accent-text)]">
+                      {card.numero}
+                    </span>
+                    <h4 className="text-sm font-semibold text-[var(--text-primary)]">
+                      {card.titulo}
+                    </h4>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {card.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
 
           {sintesisIa && (
             <div className="space-y-4">

@@ -2,18 +2,22 @@ import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Copy,
   FileCheck,
   FileWarning,
   Loader2,
+  Pencil,
   Printer,
   ShieldCheck,
   Sparkles,
   Trash2,
+  TrendingDown,
   UploadCloud,
 } from 'lucide-react';
+import { ScoreRingSVG } from './RadarChartSVG';
 import type {
   AuditoriaCoherenciaGemini,
   CargoResponsable,
@@ -69,6 +73,7 @@ interface AuditoriaDocumentalIAProps {
   onResultadoCambio: (res: ResultadoAuditoriaUI) => void;
   onExportarPdf: () => void;
   onRequiereLogin?: () => void;
+  onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
 }
 
 const SLOTS_CARGA: {
@@ -105,6 +110,13 @@ const ESTADOS_RESOLUCION: { valor: EstadoResolucionHallazgo; label: string }[] =
   { valor: 'DESCARTADO', label: 'Descartado' },
 ];
 
+const PASOS_EJECUCION_IA = [
+  '1. Validando textos anonimizados',
+  '2. Cruzando normativa SIE 2026',
+  '3. Calculando exposición UTM',
+  '4. Redactando cláusulas remediales',
+];
+
 export function AuditoriaDocumentalIA({
   perfil,
   motorIaInfo,
@@ -112,16 +124,39 @@ export function AuditoriaDocumentalIA({
   onResultadoCambio,
   onExportarPdf,
   onRequiereLogin,
+  onNotificar,
 }: AuditoriaDocumentalIAProps) {
   const [docs, setDocs] = useState<Partial<Record<TipoDocumentoAuditoria, DocumentoProcesadoCliente>>>({});
   const [procesandoSlot, setProcesandoSlot] = useState<TipoDocumentoAuditoria | null>(null);
   const [ejecutandoIa, setEjecutandoIa] = useState(false);
+  const [pasoStepper, setPasoStepper] = useState(0);
+  const [editarDocs, setEditarDocs] = useState(false);
   const [errorApi, setErrorApi] = useState<{ mensaje: string; instrucciones?: string } | null>(null);
   const [severidadFiltro, setSeveridadFiltro] = useState<'TODAS' | 'CRITICA' | 'ALTA' | 'MEDIA' | 'BAJA'>('TODAS');
   const [cargoFiltro, setCargoFiltro] = useState<'TODOS' | CargoResponsable>('TODOS');
   const [expandidos, setExpandidos] = useState<Record<string, boolean>>({});
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
   const [historialCount, setHistorialCount] = useState<number>(0);
+
+  // Avance animado del stepper mientras corre el motor IA
+  useEffect(() => {
+    if (!ejecutandoIa) {
+      setPasoStepper(0);
+      return;
+    }
+    setPasoStepper(0);
+    const interval = setInterval(() => {
+      setPasoStepper((prev) => (prev < PASOS_EJECUCION_IA.length - 1 ? prev + 1 : prev));
+    }, 1800);
+    return () => clearInterval(interval);
+  }, [ejecutandoIa]);
+
+  // Colapsar dock automáticamente al obtener un resultado de auditoría
+  useEffect(() => {
+    if (resultadoActual) {
+      setEditarDocs(false);
+    }
+  }, [resultadoActual?.auditoria_id]);
 
   useEffect(() => {
     let cancelado = false;
@@ -147,6 +182,45 @@ export function AuditoriaDocumentalIA({
     () => listaDocs.reduce((acc, d) => acc + d.pii_anonimizado_count, 0),
     [listaDocs]
   );
+
+  const totalPaginasCargadas = useMemo(
+    () => listaDocs.reduce((acc, d) => acc + d.total_paginas, 0),
+    [listaDocs]
+  );
+
+  // Simulador vivo de mitigación UTM según estado de resolución de hallazgos
+  const simulacionUtm = useMemo(() => {
+    if (!resultadoActual) {
+      return { totalUtm: 0, vigenteUtm: 0, mitigadaUtm: 0, vigenteClp: 0, pctReduccion: 0 };
+    }
+    let totalUtm = 0;
+    let mitigadaUtm = 0;
+    for (const h of resultadoActual.hallazgos) {
+      const utm = Math.max(0, h.utm_max_estimada);
+      totalUtm += utm;
+      if (h.estado_resolucion === 'RESUELTO' || h.estado_resolucion === 'DESCARTADO') {
+        mitigadaUtm += utm;
+      }
+    }
+    const vigenteUtm = Math.max(0, totalUtm - mitigadaUtm);
+    const pctReduccion = totalUtm > 0 ? Math.round((mitigadaUtm / totalUtm) * 100) : 0;
+    return {
+      totalUtm,
+      vigenteUtm,
+      mitigadaUtm,
+      vigenteClp: vigenteUtm * UTM_REFERENCIA_CL_2026,
+      pctReduccion,
+    };
+  }, [resultadoActual]);
+
+  const conteoSeveridad = useMemo(() => {
+    const base = { CRITICA: 0, ALTA: 0, MEDIA: 0, BAJA: 0 };
+    if (!resultadoActual) return base;
+    for (const h of resultadoActual.hallazgos) {
+      base[h.severidad] += 1;
+    }
+    return base;
+  }, [resultadoActual]);
 
   const manejarArchivo = async (file: File, tipo: TipoDocumentoAuditoria) => {
     setErrorApi(null);
@@ -283,6 +357,9 @@ export function AuditoriaDocumentalIA({
       h.id === hallazgoId ? { ...h, estado_resolucion: nuevoEstado } : h
     );
     onResultadoCambio({ ...resultadoActual, hallazgos: actualizados });
+    const etiquetaEstado =
+      ESTADOS_RESOLUCION.find((e) => e.valor === nuevoEstado)?.label ?? nuevoEstado;
+    onNotificar?.(`Estado actualizado a "${etiquetaEstado}" · Exposición UTM recalculada`);
 
     try {
       await fetch(`/api/hallazgos/${encodeURIComponent(hallazgoId)}/estado`, {
@@ -302,6 +379,7 @@ export function AuditoriaDocumentalIA({
     try {
       await navigator.clipboard.writeText(texto);
       setCopiadoId(id);
+      onNotificar?.('Cláusula remedial copiada al portapapeles');
       setTimeout(() => setCopiadoId(null), 2000);
     } catch {
       // Clipboard no disponible
@@ -329,7 +407,7 @@ export function AuditoriaDocumentalIA({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                  Auditor Documental Cruzado con IA (Structured Outputs)
+                  Auditor Documental Cruzado con IA (Cruce Normativo Inteligente)
                 </h2>
                 <span className="rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]">
                   Motor IA:{' '}
@@ -377,7 +455,34 @@ export function AuditoriaDocumentalIA({
         </div>
       </div>
 
-      {/* Slots Drag-and-Drop de Carga */}
+      {/* Dock Colapsable de Documentos o Slots Drag-and-Drop */}
+      {resultadoActual && !editarDocs && !ejecutandoIa ? (
+        <div className="radar-card flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] px-4 py-3 text-xs transition-colors duration-200">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+              <FileCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              {listaDocs.length > 0 ? `${listaDocs.length}/4 documentos` : 'Set auditado'}
+            </span>
+            {totalPaginasCargadas > 0 && (
+              <span className="text-[var(--text-secondary)]">
+                · <strong className="text-[var(--text-primary)]">{totalPaginasCargadas}</strong> págs
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {totalPiiAnonimizado} datos PII protegidos
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditarDocs(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+          >
+            <Pencil className="h-3.5 w-3.5 text-[var(--accent)]" />
+            Editar documentos
+          </button>
+        </div>
+      ) : (
       <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -388,12 +493,23 @@ export function AuditoriaDocumentalIA({
               Arrastra archivos <code>.pdf</code>, <code>.txt</code> o <code>.md</code> o usa el set de prueba con fallas reales
             </p>
           </div>
-          {totalPiiAnonimizado > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-              <ShieldCheck className="h-4 w-4" />
-              {totalPiiAnonimizado} dato(s) personal(es) anonimizado(s) en cliente
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {totalPiiAnonimizado > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <ShieldCheck className="h-4 w-4" />
+                {totalPiiAnonimizado} dato(s) personal(es) anonimizado(s) en cliente
+              </span>
+            )}
+            {resultadoActual && (
+              <button
+                type="button"
+                onClick={() => setEditarDocs(false)}
+                className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                Ocultar carga
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -516,6 +632,43 @@ export function AuditoriaDocumentalIA({
           </div>
         </div>
 
+        {/* Stepper Animado en Ejecución */}
+        {ejecutandoIa && (
+          <div className="mt-4 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">
+            <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Ejecutando auditoría normativa cruzada en tiempo real...
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {PASOS_EJECUCION_IA.map((etiqueta, idx) => {
+                const completado = idx < pasoStepper;
+                const activo = idx === pasoStepper;
+                return (
+                  <div
+                    key={etiqueta}
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-medium transition-all duration-300 ${
+                      completado
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300'
+                        : activo
+                          ? 'border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/50 text-[var(--text-secondary)] opacity-70'
+                    }`}
+                  >
+                    {completado ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    ) : activo ? (
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--accent)]" />
+                    ) : (
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--border-strong)]" />
+                    )}
+                    <span>{etiqueta}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {errorApi && (
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200">
             <div className="flex items-start gap-2">
@@ -530,11 +683,12 @@ export function AuditoriaDocumentalIA({
           </div>
         )}
       </div>
+      )}
 
       {/* Panel de Resultados de Auditoría IA */}
       {resultadoActual && (
         <div className="space-y-6">
-          {/* 3 Gauges / Scores + Badge Exposición SIE */}
+          {/* 3 Anillos SVG de Puntaje + Simulador Vivo de Mitigación UTM */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
               {
@@ -553,38 +707,22 @@ export function AuditoriaDocumentalIA({
                 desc: 'DUA D.83, Ley TEA, D.67 y enfoque formativo',
               },
             ].map((g) => (
-              <div key={g.label} className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
-                <span className="text-xs font-medium text-[var(--text-secondary)]">{g.label}</span>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span
-                    className={`font-mono text-3xl font-bold ${
-                      g.valor >= 80
-                        ? 'text-emerald-700 dark:text-emerald-300'
-                        : g.valor >= 60
-                          ? 'text-amber-700 dark:text-amber-300'
-                          : 'text-red-700 dark:text-red-300'
-                    }`}
-                  >
-                    {g.valor}%
-                  </span>
+              <div
+                key={g.label}
+                className="radar-card flex items-center gap-4 rounded-xl border border-[var(--border-subtle)] p-5 transition-colors duration-200"
+              >
+                <ScoreRingSVG valor={g.valor} />
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">{g.label}</span>
+                  <p className="mt-1 text-[11px] leading-snug text-[var(--text-secondary)]">
+                    {g.desc}
+                  </p>
                 </div>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-800">
-                  <div
-                    className={`h-full rounded-full ${
-                      g.valor >= 80
-                        ? 'bg-emerald-400'
-                        : g.valor >= 60
-                          ? 'bg-amber-400'
-                          : 'bg-red-400'
-                    }`}
-                    style={{ width: `${Math.min(100, Math.max(0, g.valor))}%` }}
-                  />
-                </div>
-                <p className="mt-2 text-[11px] text-[var(--text-secondary)]">{g.desc}</p>
               </div>
             ))}
 
-            <div className="rounded-xl border border-red-200 dark:border-red-500/30 bg-[var(--bg-surface)] p-5">
+            {/* Simulador Vivo de Mitigación UTM */}
+            <div className="radar-card rounded-xl border border-red-200 p-5 transition-colors duration-200 dark:border-red-500/30">
               <div className="flex items-center justify-between text-xs font-medium text-red-700 dark:text-red-300">
                 <span>Exposición SIE Detectada</span>
                 {resultadoActual.persistido_en_d1 && (
@@ -593,19 +731,114 @@ export function AuditoriaDocumentalIA({
                   </span>
                 )}
               </div>
-              <div className="mt-2 font-mono text-2xl font-bold text-red-700 dark:text-red-300">
-                {resultadoActual.exposicion_utm_max.toLocaleString('es-CL')} UTM
+              <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                <span className="font-mono text-2xl font-bold text-red-700 transition-all duration-300 dark:text-red-300">
+                  {simulacionUtm.vigenteUtm.toLocaleString('es-CL')} UTM
+                </span>
+                <span className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  Riesgo vigente
+                </span>
               </div>
-              <div className="mt-1 font-mono text-xs text-[var(--text-primary)]">
-                {formatClp(resultadoActual.exposicion_clp_max)} máx.
+              <div className="mt-0.5 font-mono text-xs font-semibold text-[var(--text-primary)]">
+                {formatClp(simulacionUtm.vigenteClp)} máx.
               </div>
-              <p className="mt-2 text-[11px] text-[var(--text-secondary)]">
-                {resultadoActual.es_ejemplo_local
-                  ? 'Vista de ejemplo estructurado (ejecuta con IA para auditoría real)'
-                  : `ID: ${resultadoActual.auditoria_id}${resultadoActual.modelo_ia ? ` · ${resultadoActual.modelo_ia}` : ''}`}
-              </p>
+
+              {simulacionUtm.mitigadaUtm > 0 ? (
+                <div className="mt-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1">
+                      <TrendingDown className="h-3.5 w-3.5" />
+                      -{simulacionUtm.mitigadaUtm.toLocaleString('es-CL')} UTM subsanadas
+                    </span>
+                    <span className="font-mono">{simulacionUtm.pctReduccion}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-800">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                      style={{ width: `${simulacionUtm.pctReduccion}%` }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-2 text-[11px] text-[var(--text-secondary)]">
+                  Cambia el estado de hallazgos a "Resuelto" para simular la reducción de riesgo.
+                </p>
+              )}
             </div>
           </div>
+
+          {/* Barra Horizontal Segmentada Interactiva por Severidad */}
+          {resultadoActual.hallazgos.length > 0 && (
+            <div className="radar-card rounded-xl border border-[var(--border-subtle)] p-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-[var(--text-primary)]">
+                  Distribución por Severidad (haz clic en un segmento para filtrar)
+                </span>
+                {severidadFiltro !== 'TODAS' && (
+                  <button
+                    type="button"
+                    onClick={() => setSeveridadFiltro('TODAS')}
+                    className="text-[11px] font-semibold text-[var(--accent-text)] hover:underline"
+                  >
+                    Ver todas ({resultadoActual.hallazgos.length})
+                  </button>
+                )}
+              </div>
+              <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-800">
+                {(
+                  [
+                    ['CRITICA', 'bg-red-500', 'Crítica'],
+                    ['ALTA', 'bg-amber-500', 'Alta'],
+                    ['MEDIA', 'bg-sky-500', 'Media'],
+                    ['BAJA', 'bg-emerald-500', 'Baja'],
+                  ] as const
+                ).map(([sev, bgClass, label]) => {
+                  const count = conteoSeveridad[sev];
+                  if (count === 0) return null;
+                  const pct = (count / resultadoActual.hallazgos.length) * 100;
+                  const active = severidadFiltro === sev;
+                  return (
+                    <button
+                      key={sev}
+                      type="button"
+                      onClick={() => setSeveridadFiltro(active ? 'TODAS' : sev)}
+                      title={`${label}: ${count} hallazgo(s)`}
+                      style={{ width: `${pct}%` }}
+                      className={`${bgClass} h-full transition-opacity ${
+                        severidadFiltro === 'TODAS' || active ? 'opacity-100' : 'opacity-35'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-3 text-[11px]">
+                {(
+                  [
+                    ['CRITICA', 'bg-red-500', 'Crítica'],
+                    ['ALTA', 'bg-amber-500', 'Alta'],
+                    ['MEDIA', 'bg-sky-500', 'Media'],
+                    ['BAJA', 'bg-emerald-500', 'Baja / Recom.'],
+                  ] as const
+                ).map(([sev, dotClass, label]) => (
+                  <button
+                    key={sev}
+                    type="button"
+                    onClick={() =>
+                      setSeveridadFiltro(severidadFiltro === sev ? 'TODAS' : sev)
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 transition ${
+                      severidadFiltro === sev
+                        ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${dotClass}`} />
+                    {label}: <strong className="font-mono">{conteoSeveridad[sev]}</strong>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Resumen Ejecutivo + Normas Derogadas */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

@@ -310,7 +310,7 @@ export const CATALOGO_NORMATIVO_CL_2026: ObligacionNormativa[] = [
     utm_min: 51,
     utm_max: 500,
     criterio_fiscalizacion_sie:
-      'PGCE anual con metas, responsables, presupuesto, cronograma y evidencias de ejecución alineadas al PME y aprobadas con el Consejo Escolar.',
+      'PGCE anual con metas, responsables, presupuesto, cronograma y evidencias de ejecución alineadas al PME y consultadas con el Consejo Escolar.',
     periodicidad: 'ANUAL',
     fecha_plazo_adecuacion: '2026-04-30',
     aplica_municipal_slep: true,

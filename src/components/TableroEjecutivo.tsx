@@ -15,6 +15,7 @@ import type {
   ResultadoEvaluacionInstitucional,
 } from '../shared/contracts/radar-v2-contracts';
 import { CARGO_LABELS, formatClp } from './formatters';
+import { RadarChartSVG, type RadarEjeDatum } from './RadarChartSVG';
 
 interface TableroEjecutivoProps {
   contexto: ContextoEvaluacionInstitucional;
@@ -217,8 +218,36 @@ export function TableroEjecutivo({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {evaluacion.dimensiones_pme.map((dim) => (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          {/* Radar SVG 4 Dimensiones PME */}
+          <div className="radar-surface-2 flex flex-col justify-between rounded-xl border p-4 xl:col-span-4">
+            <div className="mb-2">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                Radar de Concreción PME
+              </h4>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                Brecha entre avance declarado (punteado) y evidencia real (área violeta)
+              </p>
+            </div>
+            <RadarChartSVG
+              datos={evaluacion.dimensiones_pme.map((d): RadarEjeDatum => ({
+                etiqueta: d.etiqueta,
+                etiquetaCorta:
+                  d.dimension === 'GESTION_PEDAGOGICA'
+                    ? 'Pedagógica'
+                    : d.dimension === 'LIDERAZGO'
+                      ? 'Liderazgo'
+                      : d.dimension === 'CONVIVENCIA_ESCOLAR'
+                        ? 'Convivencia'
+                        : 'Recursos',
+                declaradoPct: d.avance_fisico_pct,
+                concrecionRealPct: d.concrecion_real_pct,
+              }))}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:col-span-8">
+            {evaluacion.dimensiones_pme.map((dim) => (
             <div
               key={dim.dimension}
               className="radar-surface-2 rounded-lg border p-4 transition-colors duration-200"
@@ -284,6 +313,7 @@ export function TableroEjecutivo({
               </div>
             </div>
           ))}
+          </div>
         </div>
       </div>
 
