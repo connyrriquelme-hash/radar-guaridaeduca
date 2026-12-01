@@ -125,13 +125,53 @@ const KEYWORDS_NORMATIVAS_CL = [
   'fudei',
 ];
 
-function puntuarBloquePagina(texto: string): number {
+const KEYWORDS_RICE_CRITICAS = [
+  'protocolo',
+  'desregulaci',
+  'dec',
+  '586',
+  'celular',
+  'dispositivo',
+  '21.801',
+  '21801',
+  'convivencia',
+  '21.809',
+  '21809',
+  'encargado',
+  'coordinador',
+  'expulsi',
+  'cancelaci',
+  '482',
+  '860',
+];
+
+const PESOS_PRESUPUESTO_POR_TIPO: Record<DocumentoExtraidoInput['tipo_documento'], number> = {
+  RICE: 0.45,
+  REGLAMENTO_EVALUACION_D67: 0.2,
+  PEI: 0.2,
+  PME_PDF: 0.15,
+  PGCE: 0.15,
+};
+
+function puntuarBloquePagina(
+  texto: string,
+  tipoDoc: DocumentoExtraidoInput['tipo_documento']
+): number {
   const lower = texto.toLowerCase();
   let score = 0;
+
+  if (tipoDoc === 'RICE') {
+    for (const kw of KEYWORDS_RICE_CRITICAS) {
+      if (lower.includes(kw)) score += 5;
+    }
+  }
+
   for (const kw of KEYWORDS_NORMATIVAS_CL) {
     if (lower.includes(kw)) score += 2;
   }
+
   if (/art[íi]culo\s+\d+|art\.\s*\d+/i.test(texto)) score += 3;
+  if (/anexo|protocolo\s+de\s+actuaci/i.test(texto)) score += 4;
   return score;
 }
 
@@ -156,9 +196,19 @@ export function compactarDocumentosParaGroq(
     return docs;
   }
 
-  const presupuestoPorDoc = Math.max(800, Math.floor(limiteTotal / docs.length));
+  // Distribución ponderada por tipo de documento normalizada al 100% de los docs cargados
+  const sumaPesos = docs.reduce(
+    (acc, d) => acc + (PESOS_PRESUPUESTO_POR_TIPO[d.tipo_documento] ?? 0.2),
+    0
+  );
 
-  const compactados = docs.map((doc) => {
+  const cuotasPorDoc = docs.map((d) => {
+    const peso = PESOS_PRESUPUESTO_POR_TIPO[d.tipo_documento] ?? 0.2;
+    return Math.max(800, Math.floor((limiteTotal * peso) / sumaPesos));
+  });
+
+  const compactados = docs.map((doc, docIdx) => {
+    const presupuestoPorDoc = cuotasPorDoc[docIdx];
     if (doc.texto_extraido.length <= presupuestoPorDoc) {
       return doc;
     }
@@ -180,13 +230,14 @@ export function compactarDocumentosParaGroq(
       idx,
       texto,
       // La página 1 recibe bono para mantener portada/marco legal
-      score: puntuarBloquePagina(texto) + (idx === 0 ? 5 : 0),
+      score: puntuarBloquePagina(texto, doc.tipo_documento) + (idx === 0 ? 5 : 0),
     }));
 
     const ordenadosPorRelevancia = [...evaluados].sort(
       (a, b) => b.score - a.score || a.idx - b.idx
     );
 
+    // Seleccionar páginas completas sin truncar protocolos críticos a la mitad
     const seleccionadosIdx = new Set<number>();
     let acumulado = 0;
 
@@ -201,12 +252,15 @@ export function compactarDocumentosParaGroq(
       }
     }
 
-    const textoCompactado = evaluados
+    const bloquesElegidos = evaluados
       .filter((e) => seleccionadosIdx.has(e.idx))
       .sort((a, b) => a.idx - b.idx)
-      .map((e) => e.texto)
-      .join('\n\n')
-      .slice(0, presupuestoPorDoc);
+      .map((e) => e.texto);
+
+    const textoCompactado =
+      bloquesElegidos.length === 1
+        ? bloquesElegidos[0].slice(0, presupuestoPorDoc)
+        : bloquesElegidos.join('\n\n').slice(0, presupuestoPorDoc);
 
     return {
       ...doc,
@@ -214,19 +268,15 @@ export function compactarDocumentosParaGroq(
     };
   });
 
-  // Corte estricto final para garantizar que la suma total nunca exceda presupuestoDocs
+  // Corte estricto final garantizando que la suma total nunca exceda presupuestoDocs
   let restante = limiteTotal;
-  return compactados.map((doc, idx) => {
-    const docsRestantes = compactados.length - idx;
+  return compactados.map((doc) => {
     const topeSeguro = Math.max(0, Math.min(doc.texto_extraido.length, restante));
     const textoFinal =
       doc.texto_extraido.length > topeSeguro
         ? doc.texto_extraido.slice(0, topeSeguro)
         : doc.texto_extraido;
     restante = Math.max(0, restante - textoFinal.length);
-    if (docsRestantes === 1 && textoFinal.length > topeSeguro) {
-      return { ...doc, texto_extraido: textoFinal.slice(0, topeSeguro) };
-    }
     return { ...doc, texto_extraido: textoFinal };
   });
 }
