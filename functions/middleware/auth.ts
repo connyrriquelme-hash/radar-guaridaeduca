@@ -1,0 +1,221 @@
+import type { Context, Next } from 'hono';
+import type { D1Database } from '@cloudflare/workers-types';
+
+export interface AuthEnv {
+  DB?: D1Database;
+  GEMINI_API_KEY?: string;
+  RADAR_ACCESS_CODE?: string;
+  SESSION_SECRET?: string;
+  MAX_AI_RUNS_PER_DAY?: string;
+}
+
+const COOKIE_NAME = 'radar_session';
+const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 horas
+const DEV_FALLBACK_CODE = 'GUARIDA-2026';
+const DEV_FALLBACK_SECRET = 'radar-guaridaeduca-local-dev-hmac-secret-2026';
+
+function getAccessCode(env?: AuthEnv): string {
+  const configured = env?.RADAR_ACCESS_CODE?.trim();
+  return configured && configured.length > 0 ? configured : DEV_FALLBACK_CODE;
+}
+
+function getSessionSecret(env?: AuthEnv): string {
+  const configured = env?.SESSION_SECRET?.trim();
+  return configured && configured.length >= 16 ? configured : DEV_FALLBACK_SECRET;
+}
+
+export function esModoFallbackLocal(env?: AuthEnv): boolean {
+  return !env?.RADAR_ACCESS_CODE || env.RADAR_ACCESS_CODE.trim() === '';
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(str: string): Uint8Array | null {
+  try {
+    const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function firmarHmac(payload: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  return toBase64Url(new Uint8Array(sig));
+}
+
+export async function crearTokenSesion(env?: AuthEnv, rol = 'EQUIPO_DIRECTIVO'): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
+  const payloadObj = { rol, exp, iat: Math.floor(Date.now() / 1000) };
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payloadObj)));
+  const firma = await firmarHmac(payloadB64, getSessionSecret(env));
+  return `${payloadB64}.${firma}`;
+}
+
+export async function verificarTokenSesion(
+  token: string | undefined,
+  env?: AuthEnv
+): Promise<{ valido: boolean; rol?: string; exp?: number }> {
+  if (!token || !token.includes('.')) return { valido: false };
+  const [payloadB64, firmaRecibida] = token.split('.');
+  if (!payloadB64 || !firmaRecibida) return { valido: false };
+
+  const firmaEsperada = await firmarHmac(payloadB64, getSessionSecret(env));
+  if (!timingSafeEqual(firmaRecibida, firmaEsperada)) {
+    return { valido: false };
+  }
+
+  const bytes = fromBase64Url(payloadB64);
+  if (!bytes) return { valido: false };
+
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as { rol?: string; exp?: number };
+    const now = Math.floor(Date.now() / 1000);
+    if (!parsed.exp || parsed.exp < now) return { valido: false };
+    return { valido: true, rol: parsed.rol ?? 'EQUIPO_DIRECTIVO', exp: parsed.exp };
+  } catch {
+    return { valido: false };
+  }
+}
+
+export function leerCookieSesion(cookieHeader: string | undefined): string | undefined {
+  if (!cookieHeader) return undefined;
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const [k, ...rest] = part.trim().split('=');
+    if (k === COOKIE_NAME) {
+      return rest.join('=');
+    }
+  }
+  return undefined;
+}
+
+export function construirSetCookieSesion(token: string, isHttps: boolean): string {
+  const flags = [
+    `${COOKIE_NAME}=${token}`,
+    'HttpOnly',
+    'SameSite=Lax',
+    'Path=/',
+    `Max-Age=${SESSION_TTL_SECONDS}`,
+  ];
+  if (isHttps) flags.push('Secure');
+  return flags.join('; ');
+}
+
+export function construirClearCookieSesion(): string {
+  return `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
+export function validarCodigoAcceso(codigoIngresado: string, env?: AuthEnv): boolean {
+  const esperado = getAccessCode(env);
+  return timingSafeEqual(codigoIngresado.trim(), esperado);
+}
+
+export async function requireAuthMiddleware(
+  c: Context<{ Bindings: AuthEnv }>,
+  next: Next
+): Promise<Response | void> {
+  const token = leerCookieSesion(c.req.header('Cookie'));
+  const verif = await verificarTokenSesion(token, c.env);
+
+  if (!verif.valido) {
+    return c.json(
+      {
+        error: 'Acceso directivo requerido. Ingresa la clave de acceso institucional para operar sobre D1 o Gemini.',
+        codigo: 'AUTH_REQUERIDA',
+      },
+      401
+    );
+  }
+
+  await next();
+}
+
+// =============================================================================
+// CONTROL DE CUOTA DIARIA DE LLAMADAS A GEMINI EN D1
+// =============================================================================
+
+export interface EstadoCuotaIA {
+  permitido: boolean;
+  usadas_hoy: number;
+  max_diario: number;
+  fecha_iso: string;
+}
+
+export async function verificarYConsumirCuotaIA(
+  db: D1Database | undefined,
+  maxRaw?: string
+): Promise<EstadoCuotaIA> {
+  const maxParsed = Number(maxRaw);
+  const maxDiario = Number.isInteger(maxParsed) && maxParsed > 0 ? maxParsed : 20;
+  const fechaIso = new Date().toISOString().slice(0, 10);
+
+  if (!db) {
+    return { permitido: true, usadas_hoy: 1, max_diario: maxDiario, fecha_iso: fechaIso };
+  }
+
+  try {
+    const row = await db
+      .prepare('SELECT llamadas FROM cuota_ia_diaria WHERE fecha_iso = ? LIMIT 1')
+      .bind(fechaIso)
+      .first<{ llamadas: number }>();
+
+    const actuales = row?.llamadas ?? 0;
+    if (actuales >= maxDiario) {
+      return {
+        permitido: false,
+        usadas_hoy: actuales,
+        max_diario: maxDiario,
+        fecha_iso: fechaIso,
+      };
+    }
+
+    await db
+      .prepare(
+        `INSERT INTO cuota_ia_diaria (fecha_iso, llamadas, actualizado_en)
+         VALUES (?, 1, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+         ON CONFLICT(fecha_iso) DO UPDATE SET
+           llamadas = llamadas + 1,
+           actualizado_en = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`
+      )
+      .bind(fechaIso)
+      .run();
+
+    return {
+      permitido: true,
+      usadas_hoy: actuales + 1,
+      max_diario: maxDiario,
+      fecha_iso: fechaIso,
+    };
+  } catch {
+    // Si la migración 0004 no se ha aplicado todavía, no bloquear desarrollo
+    return { permitido: true, usadas_hoy: 1, max_diario: maxDiario, fecha_iso: fechaIso };
+  }
+}

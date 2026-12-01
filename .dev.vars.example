@@ -1,0 +1,13 @@
+# Copia este archivo a .dev.vars para desarrollo local con wrangler pages dev
+# Nunca subas .dev.vars a Git (ya está en .gitignore)
+
+GEMINI_API_KEY="tu_api_key_de_google_ai_studio"
+
+# Clave de acceso directivo para escritura en D1 y consumo de Gemini (en local por defecto: GUARIDA-2026)
+RADAR_ACCESS_CODE="GUARIDA-2026"
+
+# Secreto HMAC-SHA256 (>= 32 caracteres) para firmar cookies de sesión HttpOnly
+SESSION_SECRET="cambia-este-secreto-aleatorio-de-al-menos-32-caracteres-en-produccion"
+
+# Cuota máxima diaria de llamadas a Gemini (protección de costos)
+MAX_AI_RUNS_PER_DAY="20"

@@ -1,0 +1,852 @@
+import { useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  FileCheck2,
+  Loader2,
+  Plus,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react';
+import type {
+  AccionPmeSnapshot,
+  CargoResponsable,
+  ContextoEvaluacionInstitucional,
+  DimensionPme,
+  FuenteFinanciamiento,
+  ProtocoloReloj,
+} from '../shared/contracts/radar-v2-contracts';
+import {
+  calcularConcrecionRealAccion,
+  calcularNivelImplementacionMineduc,
+  ETIQUETAS_DIMENSION_PME,
+} from '../shared/engine/evaluador-institucional';
+import {
+  CARGO_LABELS,
+  NIVEL_MINEDUC_LABELS,
+  formatClp,
+} from './formatters';
+
+interface PmeYRelojesProps {
+  contexto: ContextoEvaluacionInstitucional;
+  esColegioRealD1: boolean;
+  onAccionCreada: (accion: AccionPmeSnapshot) => void;
+  onProtocoloCreado: (protocolo: ProtocoloReloj) => void;
+}
+
+const EVIDENCIA_BADGE: Record<0 | 1 | 2 | 3, { label: string; clase: string }> = {
+  3: {
+    label: 'N3 · Impacto (×1.00)',
+    clase: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+  },
+  2: {
+    label: 'N2 · Implementación (×0.85)',
+    clase: 'bg-purple-500/15 text-purple-200 border-[#b57edc]/40',
+  },
+  1: {
+    label: 'N1 · Papel/Trámite (×0.55)',
+    clase: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+  },
+  0: {
+    label: 'N0 · Sin Evidencia (×0.25)',
+    clase: 'bg-red-500/15 text-red-300 border-red-500/35',
+  },
+};
+
+export function PmeYRelojes({
+  contexto,
+  esColegioRealD1,
+  onAccionCreada,
+  onProtocoloCreado,
+}: PmeYRelojesProps) {
+  const [modalAccion, setModalAccion] = useState(false);
+  const [modalProto, setModalProto] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [errorForm, setErrorForm] = useState<string | null>(null);
+
+  // Estado formulario Acción PME
+  const [accCodigo, setAccCodigo] = useState('PME-GP-09');
+  const [accNombre, setAccNombre] = useState('Tutorías Focalizadas de Comprensión Lectora DIA');
+  const [accDimension, setAccDimension] = useState<DimensionPme>('GESTION_PEDAGOGICA');
+  const [accFuente, setAccFuente] = useState<FuenteFinanciamiento>(
+    contexto.perfil.tiene_convenio_sep ? 'SEP' : 'RECURSOS_PROPIOS'
+  );
+  const [accCargo, setAccCargo] = useState<CargoResponsable>('UTP');
+  const [accPlan, setAccPlan] = useState('15000000');
+  const [accEjec, setAccEjec] = useState('9000000');
+  const [accAvance, setAccAvance] = useState('65');
+  const [accEvNivel, setAccEvNivel] = useState<0 | 1 | 2 | 3>(2);
+
+  // Estado formulario Protocolo Anonimizado
+  const [protoCodigo, setProtoCodigo] = useState('CONV-2026-099');
+  const [protoTipo, setProtoTipo] =
+    useState<ProtocoloReloj['tipo_protocolo']>('DESREGULACION_EMOCIONAL_DEC');
+  const [protoDia1, setProtoDia1] = useState(true);
+  const [protoSusp, setProtoSusp] = useState(false);
+  const [protoDiasSusp, setProtoDiasSusp] = useState('0');
+  const [protoMonitoreo, setProtoMonitoreo] = useState(true);
+  const [protoResumen, setProtoResumen] = useState(
+    'Activación preventiva en 5° Básico conforme Circular 586, sin datos personales.'
+  );
+
+  const guardarAccionPme = async () => {
+    setErrorForm(null);
+    setGuardando(true);
+    const nuevaAccion: AccionPmeSnapshot = {
+      id: `acc-${Date.now()}`,
+      codigo_accion: accCodigo.trim().toUpperCase(),
+      nombre: accNombre.trim(),
+      dimension: accDimension,
+      subdimension: 'Gestión Operativa PME',
+      codigo_eid: 'EID-2026',
+      fuente_financiamiento: accFuente,
+      cargo_responsable: accCargo,
+      presupuesto_planificado_clp: Math.max(0, Number(accPlan) || 0),
+      presupuesto_ejecutado_clp: Math.max(0, Number(accEjec) || 0),
+      avance_pedagogico_pct: Math.min(100, Math.max(0, Number(accAvance) || 0)),
+      evidencia_nivel_maximo: accEvNivel,
+      evidencias_resumen:
+        accEvNivel === 3
+          ? 'Evidencia de impacto DIA/SIMCE'
+          : accEvNivel === 2
+            ? 'Pauta de implementación MBE/UTP'
+            : 'Registro documental inicial',
+    };
+
+    try {
+      if (esColegioRealD1) {
+        const res = await fetch('/api/pme/acciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            establecimiento_id: contexto.perfil.id,
+            anio_escolar: contexto.anio_escolar,
+            ...nuevaAccion,
+          }),
+        });
+        const json = (await res.json()) as { ok?: boolean; id?: string; error?: string };
+        if (!res.ok) {
+          setErrorForm(json.error ?? 'Error al guardar acción PME en D1');
+          return;
+        }
+        if (json.id) nuevaAccion.id = json.id;
+      }
+
+      onAccionCreada(nuevaAccion);
+      setModalAccion(false);
+    } catch {
+      setErrorForm('Error de red al guardar acción PME.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const guardarProtocolo = async () => {
+    setErrorForm(null);
+    const codigoLimpio = protoCodigo.trim().toUpperCase();
+    if (!/^[A-Z]{3,5}-\d{4}-\d{3,4}$/.test(codigoLimpio)) {
+      setErrorForm('Formato anonimizado obligatorio (Ley 21.719): ej. CONV-2026-099');
+      return;
+    }
+
+    setGuardando(true);
+    const hoyIso = new Date().toISOString().slice(0, 10);
+    const nuevoProto: ProtocoloReloj = {
+      id: `prot-${Date.now()}`,
+      codigo_caso_anonimo: codigoLimpio,
+      tipo_protocolo: protoTipo,
+      fecha_activacion: hoyIso,
+      estado: 'ABIERTO',
+      medida_proteccion_dia_1: protoDia1,
+      tiene_suspension_cautelar: protoSusp,
+      dias_habiles_suspension: protoSusp ? Math.max(0, Number(protoDiasSusp) || 0) : 0,
+      monitoreo_pedagogico_suspension: protoMonitoreo,
+      dias_transcurridos_investigacion: 1,
+      es_expulsion_o_cancelacion: false,
+      notificado_sie_seremi_5_dias: false,
+      resumen_anonimo: protoResumen.trim(),
+    };
+
+    try {
+      if (esColegioRealD1) {
+        const res = await fetch('/api/protocolos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            establecimiento_id: contexto.perfil.id,
+            anio_escolar: contexto.anio_escolar,
+            codigo_caso_anonimo: nuevoProto.codigo_caso_anonimo,
+            tipo_protocolo: nuevoProto.tipo_protocolo,
+            fecha_activacion: nuevoProto.fecha_activacion,
+            medida_proteccion_dia_1: nuevoProto.medida_proteccion_dia_1,
+            tiene_suspension_cautelar: nuevoProto.tiene_suspension_cautelar,
+            dias_habiles_suspension: nuevoProto.dias_habiles_suspension,
+            monitoreo_pedagogico_suspension: nuevoProto.monitoreo_pedagogico_suspension,
+            es_expulsion_o_cancelacion: false,
+            notificado_sie_seremi_5_dias: false,
+            resumen_anonimo: nuevoProto.resumen_anonimo,
+          }),
+        });
+        const json = (await res.json()) as { ok?: boolean; id?: string; error?: string };
+        if (!res.ok) {
+          setErrorForm(json.error ?? 'Error al registrar protocolo en D1');
+          return;
+        }
+        if (json.id) nuevoProto.id = json.id;
+      }
+
+      onProtocoloCreado(nuevoProto);
+      setModalProto(false);
+    } catch {
+      setErrorForm('Error de red al activar protocolo.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* 1. Tabla de Acciones PME con Nivel MINEDUC y Semáforo de Evidencia */}
+      <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <FileCheck2 className="h-5 w-5 text-[#b57edc]" />
+            <div>
+              <h2 className="text-base font-semibold text-zinc-100">
+                Concreción Anual PME — Escala MINEDUC y Calidad de Evidencia
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Comparación entre ejecución financiera, nivel MINEDUC declarado y concreción real ponderada
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {contexto.movimientos_sie_sin_accion_pme_count > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300">
+                <AlertCircle className="h-3.5 w-3.5" />
+                {contexto.movimientos_sie_sin_accion_pme_count} egreso(s) sin acción PME ({formatClp(contexto.movimientos_sie_sin_accion_pme_clp)})
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setErrorForm(null);
+                setModalAccion(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-3 py-1.5 text-xs font-semibold text-[#0A0A0C] transition hover:bg-[#c695e9]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Nueva Acción PME
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[920px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#232634] text-[11px] uppercase tracking-wider text-zinc-500">
+                <th className="py-3 pr-4">Acción PME / EID</th>
+                <th className="py-3 pr-4">Fuente / Cargo</th>
+                <th className="py-3 pr-4">Financiero</th>
+                <th className="py-3 pr-4">Nivel MINEDUC</th>
+                <th className="py-3 pr-4">Calidad Evidencia</th>
+                <th className="py-3 text-right">Concreción Real</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#1E212E]">
+              {contexto.acciones_pme.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-6 text-center text-zinc-500">
+                    Sin acciones PME registradas todavía. Haz clic en "+ Nueva Acción PME" para crear la primera.
+                  </td>
+                </tr>
+              ) : (
+                contexto.acciones_pme.map((accion) => {
+                  const nivel = calcularNivelImplementacionMineduc(accion.avance_pedagogico_pct);
+                  const nivelInfo = NIVEL_MINEDUC_LABELS[nivel];
+                  const evInfo = EVIDENCIA_BADGE[accion.evidencia_nivel_maximo];
+                  const concrecionReal = calcularConcrecionRealAccion(accion);
+                  const pctFin =
+                    accion.presupuesto_planificado_clp > 0
+                      ? Math.round(
+                          (accion.presupuesto_ejecutado_clp / accion.presupuesto_planificado_clp) *
+                            100
+                        )
+                      : 0;
+
+                  return (
+                    <tr key={accion.id} className="align-top hover:bg-[#191C26]/70">
+                      <td className="py-3.5 pr-4">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-semibold text-[#d3aef0]">
+                            {accion.codigo_accion}
+                          </span>
+                          <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                            {accion.codigo_eid}
+                          </span>
+                        </div>
+                        <div className="mt-1 font-medium text-zinc-100">{accion.nombre}</div>
+                        <div className="mt-0.5 text-[11px] text-zinc-500">
+                          {ETIQUETAS_DIMENSION_PME[accion.dimension]} · {accion.subdimension}
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 pr-4 whitespace-nowrap">
+                        <span className="inline-block rounded bg-[#b57edc]/15 px-2 py-0.5 font-mono text-[11px] text-[#d3aef0]">
+                          {accion.fuente_financiamiento}
+                        </span>
+                        <div className="mt-1 text-[11px] text-zinc-400">
+                          {CARGO_LABELS[accion.cargo_responsable]}
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 pr-4 whitespace-nowrap">
+                        <div className="font-mono font-semibold text-zinc-200">{pctFin}%</div>
+                        <div className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                          {formatClp(accion.presupuesto_ejecutado_clp)}
+                        </div>
+                        <div className="font-mono text-[10px] text-zinc-600">
+                          de {formatClp(accion.presupuesto_planificado_clp)}
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 pr-4 whitespace-nowrap">
+                        <span className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${nivelInfo.clase}`}>
+                          {nivelInfo.etiqueta} ({accion.avance_pedagogico_pct}%)
+                        </span>
+                        <div className="mt-1 text-[10px] text-zinc-500">
+                          Tramo oficial {nivelInfo.rango}
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 pr-4">
+                        <span className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${evInfo.clase}`}>
+                          {evInfo.label}
+                        </span>
+                        <div className="mt-1 max-w-xs text-[11px] text-zinc-400">
+                          {accion.evidencias_resumen}
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 text-right whitespace-nowrap">
+                        <span
+                          className={`font-mono text-base font-bold ${
+                            concrecionReal >= 70
+                              ? 'text-emerald-300'
+                              : concrecionReal >= 45
+                                ? 'text-amber-300'
+                                : 'text-red-300'
+                          }`}
+                        >
+                          {concrecionReal}%
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 2. Panel de Protocolos Activos Anonimizados con Relojes Legales Ley 21.809 */}
+      <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <Clock className="h-5 w-5 text-amber-400" />
+            <div>
+              <h3 className="text-base font-semibold text-zinc-100">
+                Bitácora de Protocolos y Relojes Legales (Ley 21.809 / Circ. 482 & 586)
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Privacidad por diseño (Ley 21.719): 100% anonimizado mediante códigos de expediente, sin nombres ni RUTs
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Ley 21.719 Anonimizado
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorForm(null);
+                setModalProto(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#b57edc]/50 bg-[#b57edc]/15 px-3 py-1.5 text-xs font-semibold text-[#e2c6f7] transition hover:bg-[#b57edc]/25"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Activar Protocolo Anonimizado
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {contexto.protocolos_activos.length === 0 ? (
+            <div className="rounded-lg border border-[#232634] bg-[#0F1117] p-4 text-xs text-zinc-500 lg:col-span-2">
+              Sin protocolos activos registrados en este establecimiento.
+            </div>
+          ) : (
+            contexto.protocolos_activos.map((proto) => {
+              const diasRestantesInv = 60 - proto.dias_transcurridos_investigacion;
+              const suspExcedida =
+                proto.tiene_suspension_cautelar && proto.dias_habiles_suspension > 15;
+              const invExcedida = proto.dias_transcurridos_investigacion > 60;
+              const faltaDia1 = !proto.medida_proteccion_dia_1;
+              const faltaMonitoreo =
+                proto.tiene_suspension_cautelar && !proto.monitoreo_pedagogico_suspension;
+              const enRiesgo = suspExcedida || invExcedida || faltaDia1 || faltaMonitoreo;
+
+              return (
+                <div
+                  key={proto.id}
+                  className={`rounded-xl border p-4 ${
+                    enRiesgo
+                      ? 'border-red-500/35 bg-red-500/5'
+                      : 'border-[#232634] bg-[#0F1117]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-[#b57edc]/20 px-2 py-0.5 font-mono text-xs font-bold text-[#d3aef0]">
+                        {proto.codigo_caso_anonimo}
+                      </span>
+                      <span className="text-xs font-medium text-zinc-300">
+                        {proto.tipo_protocolo.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+                    <span
+                      className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                        enRiesgo
+                          ? 'bg-red-500/20 text-red-300'
+                          : 'bg-emerald-500/15 text-emerald-300'
+                      }`}
+                    >
+                      {enRiesgo ? 'Reloj Vencido / Alerta' : proto.estado}
+                    </span>
+                  </div>
+
+                  <p className="mt-2 text-xs text-zinc-300">{proto.resumen_anonimo}</p>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="rounded-lg border border-[#232634] bg-[#14161D] p-2.5">
+                      <div className="text-zinc-500">Medida Protección Día 1</div>
+                      <div
+                        className={`mt-0.5 flex items-center gap-1 font-semibold ${
+                          proto.medida_proteccion_dia_1 ? 'text-emerald-300' : 'text-red-300'
+                        }`}
+                      >
+                        {proto.medida_proteccion_dia_1 ? (
+                          <>
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Registrada
+                          </>
+                        ) : (
+                          <>
+                            <AlertCircle className="h-3.5 w-3.5" /> Pendiente (Infracción)
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-[#232634] bg-[#14161D] p-2.5">
+                      <div className="text-zinc-500">Plazo Investigación (Máx. 2m)</div>
+                      <div
+                        className={`mt-0.5 font-mono font-semibold ${
+                          invExcedida ? 'text-red-300' : 'text-zinc-200'
+                        }`}
+                      >
+                        {proto.dias_transcurridos_investigacion} / 60 días{' '}
+                        <span className="font-sans text-[10px] font-normal text-zinc-400">
+                          ({invExcedida ? `excedido +${Math.abs(diasRestantesInv)}d` : `quedan ${diasRestantesInv}d`})
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-[#232634] bg-[#14161D] p-2.5">
+                      <div className="text-zinc-500">Suspensión Cautelar (Máx. 15d)</div>
+                      <div
+                        className={`mt-0.5 font-mono font-semibold ${
+                          suspExcedida ? 'text-red-300' : 'text-zinc-200'
+                        }`}
+                      >
+                        {proto.tiene_suspension_cautelar
+                          ? `${proto.dias_habiles_suspension} / 15 días hábiles`
+                          : 'Sin suspensión'}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-[#232634] bg-[#14161D] p-2.5">
+                      <div className="text-zinc-500">Monitoreo Pedagógico</div>
+                      <div
+                        className={`mt-0.5 font-semibold ${
+                          faltaMonitoreo ? 'text-red-300' : 'text-emerald-300'
+                        }`}
+                      >
+                        {!proto.tiene_suspension_cautelar
+                          ? 'No requerido'
+                          : proto.monitoreo_pedagogico_suspension
+                            ? 'Activo y evidenciado'
+                            : 'Faltante (Alerta SIE)'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* 3. Control de Cupos PIE y FUDEI (Decreto 170) — Solo visible si tiene_pie === true */}
+      {contexto.perfil.tiene_pie && (
+        <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <Users className="h-5 w-5 text-[#b57edc]" />
+            <div>
+              <h3 className="text-base font-semibold text-zinc-100">
+                Control de Cupos PIE y Vigencia FUDEI (Decreto Supremo N° 170)
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Tope legal por curso: máximo 2 NEEP y 5 NEET (salvo resolución excepcional SECREDUC)
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#232634] text-[11px] uppercase tracking-wider text-zinc-500">
+                  <th className="py-3 pr-4">Curso</th>
+                  <th className="py-3 pr-4">NEEP (Máx. 2)</th>
+                  <th className="py-3 pr-4">NEET (Máx. 5)</th>
+                  <th className="py-3 pr-4">FUDEI Al Día / Vencidos</th>
+                  <th className="py-3 pr-4">Horas Apoyo Aula</th>
+                  <th className="py-3 text-right">Estado D.170</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1E212E]">
+                {contexto.cursos_pie.map((curso) => {
+                  const sobrecupoNeep =
+                    curso.cantidad_neep > 2 && !curso.resolucion_excepcional_secreduc;
+                  const sobrecupoNeet =
+                    curso.cantidad_neet > 5 && !curso.resolucion_excepcional_secreduc;
+                  const alertaFudei = curso.fudei_vencidos > 0;
+                  const irregular = sobrecupoNeep || sobrecupoNeet || alertaFudei;
+
+                  return (
+                    <tr key={curso.id} className="hover:bg-[#191C26]/70">
+                      <td className="py-3 pr-4">
+                        <span className="font-mono font-semibold text-zinc-100">
+                          {curso.curso_codigo}
+                        </span>
+                        <span className="ml-2 text-[11px] text-zinc-500">
+                          {curso.nivel_educativo}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-mono">
+                        <span className={sobrecupoNeep ? 'font-bold text-red-300' : 'text-zinc-200'}>
+                          {curso.cantidad_neep} / 2
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-mono">
+                        <span className={sobrecupoNeet ? 'font-bold text-red-300' : 'text-zinc-200'}>
+                          {curso.cantidad_neet} / 5
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-mono">
+                        <span className="text-emerald-300">{curso.fudei_al_dia} al día</span>
+                        <span className="mx-1.5 text-zinc-600">/</span>
+                        <span className={alertaFudei ? 'font-bold text-red-300' : 'text-zinc-400'}>
+                          {curso.fudei_vencidos} vencidos
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-zinc-300">
+                        {curso.horas_apoyo_aula_semanales} hrs/sem
+                      </td>
+                      <td className="py-3 text-right">
+                        <span
+                          className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${
+                            irregular
+                              ? 'border-red-500/35 bg-red-500/15 text-red-300'
+                              : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                          }`}
+                        >
+                          {irregular ? 'Irregularidad D.170' : 'Conforme D.170'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: + Nueva Acción PME */}
+      {modalAccion && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-lg rounded-xl border border-[#2C3042] bg-[#14161D] p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#232634] pb-3">
+              <h3 className="text-sm font-semibold text-zinc-100">Nueva Acción PME</h3>
+              <button type="button" onClick={() => setModalAccion(false)} className="text-zinc-400">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+              <div>
+                <label className="text-zinc-400">Código Acción</label>
+                <input
+                  value={accCodigo}
+                  onChange={(e) => setAccCodigo(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                />
+              </div>
+              <div>
+                <label className="text-zinc-400">Dimensión PME</label>
+                <select
+                  value={accDimension}
+                  onChange={(e) => setAccDimension(e.target.value as DimensionPme)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                >
+                  <option value="GESTION_PEDAGOGICA">Gestión Pedagógica</option>
+                  <option value="LIDERAZGO">Liderazgo</option>
+                  <option value="CONVIVENCIA_ESCOLAR">Convivencia Escolar</option>
+                  <option value="GESTION_RECURSOS">Gestión de Recursos</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-zinc-400">Nombre de la Acción</label>
+                <input
+                  value={accNombre}
+                  onChange={(e) => setAccNombre(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                />
+              </div>
+              <div>
+                <label className="text-zinc-400">Fuente</label>
+                <select
+                  value={accFuente}
+                  onChange={(e) => setAccFuente(e.target.value as FuenteFinanciamiento)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                >
+                  <option value="SEP">SEP</option>
+                  <option value="PIE">PIE</option>
+                  <option value="SUBVENCION_GENERAL">Subvención General</option>
+                  <option value="RECURSOS_PROPIOS">Recursos Propios</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-zinc-400">Cargo Responsable</label>
+                <select
+                  value={accCargo}
+                  onChange={(e) => setAccCargo(e.target.value as CargoResponsable)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                >
+                  {(['DIRECCION', 'UTP', 'INSPECTORIA', 'CONVIVENCIA', 'PIE', 'FINANZAS'] as CargoResponsable[]).map(
+                    (c) => (
+                      <option key={c} value={c}>
+                        {CARGO_LABELS[c]}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+              <div>
+                <label className="text-zinc-400">Presupuesto Planificado (CLP)</label>
+                <input
+                  type="number"
+                  value={accPlan}
+                  onChange={(e) => setAccPlan(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                />
+              </div>
+              <div>
+                <label className="text-zinc-400">Presupuesto Ejecutado (CLP)</label>
+                <input
+                  type="number"
+                  value={accEjec}
+                  onChange={(e) => setAccEjec(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                />
+              </div>
+              <div>
+                <label className="text-zinc-400">Avance Pedagógico (%)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={accAvance}
+                  onChange={(e) => setAccAvance(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                />
+              </div>
+              <div>
+                <label className="text-zinc-400">Nivel Evidencia</label>
+                <select
+                  value={accEvNivel}
+                  onChange={(e) => setAccEvNivel(Number(e.target.value) as 0 | 1 | 2 | 3)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                >
+                  <option value={3}>Nivel 3 · Impacto (×1.00)</option>
+                  <option value={2}>Nivel 2 · Implementación (×0.85)</option>
+                  <option value={1}>Nivel 1 · Papel/Trámite (×0.55)</option>
+                  <option value={0}>Nivel 0 · Sin Evidencia (×0.25)</option>
+                </select>
+              </div>
+            </div>
+            {errorForm && (
+              <div className="mt-3 rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 text-xs text-red-300">
+                {errorForm}
+              </div>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setModalAccion(false)}
+                className="rounded-lg border border-[#262938] px-3.5 py-2 text-xs text-zinc-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={() => void guardarAccionPme()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-4 py-2 text-xs font-semibold text-[#0A0A0C]"
+              >
+                {guardando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {esColegioRealD1 ? 'Guardar en D1' : 'Agregar a Simulación'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: + Activar Protocolo Anonimizado */}
+      {modalProto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-lg rounded-xl border border-[#2C3042] bg-[#14161D] p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#232634] pb-3">
+              <h3 className="text-sm font-semibold text-zinc-100">
+                Activar Protocolo Anonimizado (Ley 21.719 / 21.809)
+              </h3>
+              <button type="button" onClick={() => setModalProto(false)} className="text-zinc-400">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+              <div>
+                <label className="text-zinc-400">Código Anónimo (Sin nombre/RUT)</label>
+                <input
+                  value={protoCodigo}
+                  onChange={(e) => setProtoCodigo(e.target.value)}
+                  placeholder="CONV-2026-099"
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                />
+              </div>
+              <div>
+                <label className="text-zinc-400">Tipo de Protocolo</label>
+                <select
+                  value={protoTipo}
+                  onChange={(e) =>
+                    setProtoTipo(e.target.value as ProtocoloReloj['tipo_protocolo'])
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                >
+                  <option value="DESREGULACION_EMOCIONAL_DEC">DEC (Circular 586)</option>
+                  <option value="MALTRATO_ACOSO_ESCOLAR">Maltrato / Acoso Escolar</option>
+                  <option value="VIOLENCIA_ADULTO_ESTUDIANTE">Violencia Adulto-Estudiante</option>
+                  <option value="VULNERACION_DERECHOS">Vulneración de Derechos</option>
+                  <option value="AULA_SEGURA_EXPULSION">Aula Segura / Expulsión</option>
+                  <option value="ACCIDENTE_ESCOLAR">Accidente Escolar</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2 flex flex-wrap gap-4 pt-1">
+                <label className="flex items-center gap-2 text-zinc-200">
+                  <input
+                    type="checkbox"
+                    checked={protoDia1}
+                    onChange={(e) => setProtoDia1(e.target.checked)}
+                    className="accent-[#b57edc]"
+                  />
+                  Medida de protección Día 1
+                </label>
+                <label className="flex items-center gap-2 text-zinc-200">
+                  <input
+                    type="checkbox"
+                    checked={protoSusp}
+                    onChange={(e) => setProtoSusp(e.target.checked)}
+                    className="accent-[#b57edc]"
+                  />
+                  Con suspensión cautelar
+                </label>
+              </div>
+              {protoSusp && (
+                <>
+                  <div>
+                    <label className="text-zinc-400">Días hábiles suspensión (Máx. 15)</label>
+                    <input
+                      type="number"
+                      value={protoDiasSusp}
+                      onChange={(e) => setProtoDiasSusp(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                    />
+                  </div>
+                  <div className="flex items-end pb-1.5">
+                    <label className="flex items-center gap-2 text-zinc-200">
+                      <input
+                        type="checkbox"
+                        checked={protoMonitoreo}
+                        onChange={(e) => setProtoMonitoreo(e.target.checked)}
+                        className="accent-[#b57edc]"
+                      />
+                      Monitoreo pedagógico activo
+                    </label>
+                  </div>
+                </>
+              )}
+              <div className="sm:col-span-2">
+                <label className="text-zinc-400">Resumen Anonimizado</label>
+                <textarea
+                  rows={2}
+                  value={protoResumen}
+                  onChange={(e) => setProtoResumen(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                />
+              </div>
+            </div>
+            {errorForm && (
+              <div className="mt-3 rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 text-xs text-red-300">
+                {errorForm}
+              </div>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setModalProto(false)}
+                className="rounded-lg border border-[#262938] px-3.5 py-2 text-xs text-zinc-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={() => void guardarProtocolo()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-4 py-2 text-xs font-semibold text-[#0A0A0C]"
+              >
+                {guardando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {esColegioRealD1 ? 'Registrar en D1' : 'Activar en Simulación'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

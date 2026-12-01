@@ -1,0 +1,10 @@
+name = "radar-guaridaeduca"
+compatibility_date = "2026-03-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "radar-guaridaeduca-db"
+database_id = "1099c9d0-e422-461b-a2db-e0c6473db0f6"
+migrations_dir = "migrations"
