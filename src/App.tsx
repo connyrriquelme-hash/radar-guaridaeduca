@@ -19,6 +19,7 @@ import type {
   AccionPmeSnapshot,
   ContextoEvaluacionInstitucional,
   Dependencia,
+  ObligacionNormativa,
   ProtocoloReloj,
   ResumenCierreAnual,
   SintesisCierreAnualGemini,
@@ -41,6 +42,10 @@ import { InformeEjecutivoPrint } from './components/InformeEjecutivoPrint';
 import { DossierCierrePrint } from './components/DossierCierrePrint';
 import { ModalAccesoDirectivo } from './components/ModalAccesoDirectivo';
 import { ToastContainer, type ToastItem } from './components/ToastContainer';
+import {
+  buscarNormaPorReferencia,
+  DrawerNormaLegal,
+} from './components/DrawerNormaLegal';
 import { MESES_ESCOLARES } from './components/formatters';
 
 type VistaActiva = 'tablero' | 'perfilador' | 'pme_relojes' | 'auditoria_ia' | 'cierre_anual';
@@ -89,6 +94,8 @@ export function App() {
     modelo: string | null;
   }>({ proveedor: 'ninguno', modelo: null });
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [normaDrawer, setNormaDrawer] = useState<ObligacionNormativa | null>(null);
+  const [busquedaMatrizInicial, setBusquedaMatrizInicial] = useState<string>('');
 
   const notificar = (mensaje: string, tipo: 'success' | 'info' = 'success') => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -96,6 +103,21 @@ export function App() {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3400);
+  };
+
+  const abrirFichaNorma = (referencia: string) => {
+    const encontrada = buscarNormaPorReferencia(referencia, CATALOGO_NORMATIVO_CL_2026);
+    if (encontrada) {
+      setNormaDrawer(encontrada);
+    } else {
+      notificar(`No se encontró ficha exacta para "${referencia}" en el catálogo SIE`, 'info');
+    }
+  };
+
+  const verNormaEnMatriz = (codigoNorma: string) => {
+    setBusquedaMatrizInicial(codigoNorma);
+    setNormaDrawer(null);
+    setVista('perfilador');
   };
 
   useEffect(() => {
@@ -551,6 +573,7 @@ export function App() {
                 contexto={contextoActivo}
                 evaluacion={evaluacionActiva}
                 onExportarPdf={() => dispararImpresion('informe_ejecutivo')}
+                onAbrirNorma={abrirFichaNorma}
               />
             )}
             {vista === 'perfilador' && (
@@ -558,15 +581,20 @@ export function App() {
                 key={contextoActivo.perfil.id}
                 perfilInicial={contextoActivo.perfil}
                 catalogo={CATALOGO_NORMATIVO_CL_2026}
+                busquedaInicial={busquedaMatrizInicial}
                 onEstablecimientoCreado={manejarEstablecimientoCreado}
+                onAbrirNorma={abrirFichaNorma}
               />
             )}
             {vista === 'pme_relojes' && (
               <PmeYRelojes
                 contexto={contextoActivo}
                 esColegioRealD1={modoReal}
+                mesEscolar={mesEscolar}
+                onCambiarMesEscolar={setMesEscolar}
                 onAccionCreada={manejarAccionCreada}
                 onProtocoloCreado={manejarProtocoloCreado}
+                onAbrirNorma={abrirFichaNorma}
               />
             )}
             {vista === 'auditoria_ia' && (
@@ -578,6 +606,7 @@ export function App() {
                 onExportarPdf={() => dispararImpresion('informe_ejecutivo')}
                 onRequiereLogin={() => setModalAuthAbierto(true)}
                 onNotificar={notificar}
+                onAbrirNorma={abrirFichaNorma}
               />
             )}
             {vista === 'cierre_anual' && (
@@ -609,6 +638,13 @@ export function App() {
           setAutenticado(true);
           notificar('Sesión directiva iniciada correctamente');
         }}
+      />
+
+      {/* Drawer Lateral de Ficha Legal SIE (oculto al imprimir) */}
+      <DrawerNormaLegal
+        norma={normaDrawer}
+        onCerrar={() => setNormaDrawer(null)}
+        onVerEnMatriz={verNormaEnMatriz}
       />
 
       {/* Notificaciones Toast (ocultas al imprimir) */}

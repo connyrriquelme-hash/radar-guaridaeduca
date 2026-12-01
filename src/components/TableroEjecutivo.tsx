@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   CheckCircle2,
   Coins,
   Filter,
@@ -21,6 +22,7 @@ interface TableroEjecutivoProps {
   contexto: ContextoEvaluacionInstitucional;
   evaluacion: ResultadoEvaluacionInstitucional;
   onExportarPdf: () => void;
+  onAbrirNorma?: (referencia: string) => void;
 }
 
 const CARGOS_FILTRO: Array<'TODOS' | CargoResponsable> = [
@@ -37,6 +39,7 @@ export function TableroEjecutivo({
   contexto,
   evaluacion,
   onExportarPdf,
+  onAbrirNorma,
 }: TableroEjecutivoProps) {
   const [cargoFiltro, setCargoFiltro] = useState<'TODOS' | CargoResponsable>('TODOS');
 
@@ -220,13 +223,13 @@ export function TableroEjecutivo({
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
           {/* Radar SVG 4 Dimensiones PME */}
-          <div className="radar-surface-2 flex flex-col justify-between rounded-xl border p-4 xl:col-span-4">
-            <div className="mb-2">
+          <div className="radar-surface-2 flex flex-col justify-start rounded-xl border p-3.5 xl:col-span-4">
+            <div className="mb-1.5">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Radar de Concreción PME
               </h4>
               <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                Brecha entre avance declarado (punteado) y evidencia real (área violeta)
+                Brecha entre avance declarado y evidencia real ponderada
               </p>
             </div>
             <RadarChartSVG
@@ -396,9 +399,15 @@ export function TableroEjecutivo({
                             Responsable: {CARGO_LABELS[alerta.cargo_responsable]}
                           </span>
                           {alerta.norma_codigo && (
-                            <span className="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
+                            <button
+                              type="button"
+                              onClick={() => onAbrirNorma?.(alerta.norma_codigo!)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent-text)] transition hover:opacity-85"
+                              title="Ver ficha legal SIE"
+                            >
+                              <BookOpen className="h-3 w-3" />
                               {alerta.norma_codigo}
-                            </span>
+                            </button>
                           )}
                         </div>
                         <h4 className="mt-1.5 text-sm font-semibold text-[var(--text-primary)]">

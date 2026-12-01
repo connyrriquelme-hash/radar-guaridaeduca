@@ -14,11 +14,22 @@ interface RadarChartSVGProps {
 export function RadarChartSVG({ datos }: RadarChartSVGProps) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
-  const size = 280;
-  const cx = size / 2;
-  const cy = size / 2;
-  const radioMax = 92;
+  const width = 360;
+  const height = 244;
+  const cx = width / 2;
+  const cy = height / 2 + 2;
+  const radioMax = 80;
   const anillos = [25, 50, 75, 100];
+
+  const avgDeclarado =
+    datos.length > 0
+      ? Math.round(datos.reduce((s, d) => s + d.declaradoPct, 0) / datos.length)
+      : 0;
+  const avgReal =
+    datos.length > 0
+      ? Math.round(datos.reduce((s, d) => s + d.concrecionRealPct, 0) / datos.length)
+      : 0;
+  const brechaPts = avgReal - avgDeclarado;
 
   const getPunto = (idx: number, valorPct: number) => {
     const angulo = (Math.PI * 2 * idx) / datos.length - Math.PI / 2;
@@ -27,6 +38,19 @@ export function RadarChartSVG({ datos }: RadarChartSVGProps) {
       x: cx + r * Math.cos(angulo),
       y: cy + r * Math.sin(angulo),
     };
+  };
+
+  const getLabelPos = (idx: number) => {
+    const angulo = (Math.PI * 2 * idx) / datos.length - Math.PI / 2;
+    const cos = Math.cos(angulo);
+    const sin = Math.sin(angulo);
+    const rx = radioMax + 24;
+    const ry = radioMax + 20;
+    return {
+      x: cx + rx * cos,
+      y: cy + ry * sin,
+      anchor: Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end',
+    } as const;
   };
 
   const puntosDeclarado = datos
@@ -47,10 +71,33 @@ export function RadarChartSVG({ datos }: RadarChartSVGProps) {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative w-full max-w-[290px]">
+      {/* Mini-leyenda compacta de brecha */}
+      <div className="mb-1.5 flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px]">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            Declarado <strong className="font-mono text-[var(--text-primary)]">{avgDeclarado}%</strong>
+          </span>
+          <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+            <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+            Real <strong className="font-mono text-[var(--accent-text)]">{avgReal}%</strong>
+          </span>
+        </div>
+        <span
+          className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+            brechaPts < 0
+              ? 'border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300'
+              : 'border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300'
+          }`}
+        >
+          {brechaPts > 0 ? `+${brechaPts}` : brechaPts} pts
+        </span>
+      </div>
+
+      <div className="relative w-full max-w-[360px]">
         <svg
-          viewBox={`0 0 ${size} ${size}`}
-          className="h-auto w-full select-none overflow-visible"
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-auto w-full select-none"
           role="img"
           aria-label="Radar de dimensiones PME comparando avance declarado versus concreción real"
         >
@@ -75,16 +122,10 @@ export function RadarChartSVG({ datos }: RadarChartSVGProps) {
             );
           })}
 
-          {/* Ejes radiales y etiquetas */}
+          {/* Ejes radiales y etiquetas con aire lateral */}
           {datos.map((d, i) => {
             const fin = getPunto(i, 100);
-            const labelPos = getPunto(i, 126);
-            const anchor =
-              Math.abs(labelPos.x - cx) < 10
-                ? 'middle'
-                : labelPos.x > cx
-                  ? 'start'
-                  : 'end';
+            const labelPos = getLabelPos(i);
 
             return (
               <g key={d.etiqueta}>
@@ -100,9 +141,9 @@ export function RadarChartSVG({ datos }: RadarChartSVGProps) {
                 <text
                   x={labelPos.x}
                   y={labelPos.y}
-                  textAnchor={anchor}
+                  textAnchor={labelPos.anchor}
                   dominantBaseline="middle"
-                  className="fill-[var(--text-secondary)] text-[10px] font-semibold"
+                  className="fill-[var(--text-secondary)] text-[11px] font-semibold"
                 >
                   {d.etiquetaCorta}
                 </text>
@@ -157,7 +198,6 @@ export function RadarChartSVG({ datos }: RadarChartSVGProps) {
                   strokeWidth={1.5}
                   className="transition-all duration-200"
                 />
-                {/* Área invisible amplia para facilitar hover */}
                 <circle cx={pReal.x} cy={pReal.y} r={14} fill="transparent" />
               </g>
             );
@@ -166,7 +206,7 @@ export function RadarChartSVG({ datos }: RadarChartSVGProps) {
       </div>
 
       {/* Tooltip / Lectura activa */}
-      <div className="mt-2 min-h-[42px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-center text-[11px] transition-colors">
+      <div className="mt-1 min-h-[36px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-center text-[11px] transition-colors">
         {activo ? (
           <div>
             <span className="font-semibold text-[var(--text-primary)]">{activo.etiqueta}:</span>{' '}
@@ -180,7 +220,7 @@ export function RadarChartSVG({ datos }: RadarChartSVGProps) {
           </div>
         ) : (
           <span className="text-[var(--text-secondary)]">
-            Pasa el cursor sobre los vértices del radar para comparar Real vs. Declarado
+            Pasa el cursor sobre un vértice para inspeccionar su brecha
           </span>
         )}
       </div>
@@ -204,7 +244,10 @@ export function ScoreRingSVG({ valor, size = 68, strokeWidth = 6 }: ScoreRingSVG
     clamped >= 80 ? '#10b981' : clamped >= 60 ? '#f59e0b' : '#ef4444';
 
   return (
-    <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+    <div
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+    >
       <svg width={size} height={size} className="-rotate-90">
         <circle
           cx={size / 2}

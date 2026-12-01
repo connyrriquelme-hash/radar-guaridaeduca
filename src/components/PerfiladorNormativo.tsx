@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Building2, Loader2, Lock, Plus, Scale, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Building2, Loader2, Lock, Plus, Scale, Search, SlidersHorizontal, X } from 'lucide-react';
 import {
   PerfilEstablecimientoSchema,
   type ContextoEvaluacionInstitucional,
@@ -20,16 +20,26 @@ import {
 interface PerfiladorNormativoProps {
   perfilInicial: PerfilEstablecimiento;
   catalogo: ObligacionNormativa[];
+  busquedaInicial?: string;
   onEstablecimientoCreado: (contextoNuevo: ContextoEvaluacionInstitucional) => void;
+  onAbrirNorma?: (referencia: string) => void;
 }
 
 export function PerfiladorNormativo({
   perfilInicial,
   catalogo,
+  busquedaInicial = '',
   onEstablecimientoCreado,
+  onAbrirNorma,
 }: PerfiladorNormativoProps) {
   const [perfil, setPerfil] = useState<PerfilEstablecimiento>(perfilInicial);
-  const [busqueda, setBusqueda] = useState('');
+  const [busqueda, setBusqueda] = useState(busquedaInicial);
+
+  useEffect(() => {
+    if (busquedaInicial) {
+      setBusqueda(busquedaInicial);
+    }
+  }, [busquedaInicial]);
   const [severidadFiltro, setSeveridadFiltro] = useState<'TODAS' | SeveridadSie>('TODAS');
   const [modalAbierto, setModalAbierto] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -436,9 +446,15 @@ export function PerfiladorNormativo({
               {obligacionesFiltradas.map((norma) => {
                 const style = SEVERIDAD_SIE_STYLES[norma.severidad_sie];
                 return (
-                  <tr key={norma.codigo} className="align-top hover:bg-[var(--bg-surface-2)]/70">
+                  <tr
+                    key={norma.codigo}
+                    onClick={() => onAbrirNorma?.(norma.codigo)}
+                    className="cursor-pointer align-top transition hover:bg-[var(--bg-surface-2)]/70"
+                    title="Haz clic para ver la ficha legal completa"
+                  >
                     <td className="py-3.5 pr-4">
-                      <div className="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
+                      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[var(--accent-text)]">
+                        <BookOpen className="h-3 w-3 shrink-0" />
                         {norma.codigo}
                       </div>
                       <div className="mt-0.5 font-medium text-[var(--text-primary)]">

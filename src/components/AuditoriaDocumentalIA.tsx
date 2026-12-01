@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -35,7 +36,7 @@ import {
   procesarTextoSinteticoComoDocumento,
   type DocumentoProcesadoCliente,
 } from '../utils/pdf-extractor';
-import { CARGO_LABELS, formatClp } from './formatters';
+import { CARGO_LABELS, DEPENDENCIA_LABELS, formatClp } from './formatters';
 
 export interface HallazgoConEstado {
   id: string;
@@ -74,30 +75,36 @@ interface AuditoriaDocumentalIAProps {
   onExportarPdf: () => void;
   onRequiereLogin?: () => void;
   onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
+  onAbrirNorma?: (referencia: string) => void;
 }
 
 const SLOTS_CARGA: {
   tipo: TipoDocumentoAuditoria;
+  etiquetaCorta: string;
   titulo: string;
   subtitulo: string;
 }[] = [
   {
     tipo: 'PEI',
+    etiquetaCorta: 'PEI',
     titulo: 'Proyecto Educativo (PEI)',
     subtitulo: 'Sellos, Misión, Visión y Enfoque Inclusivo',
   },
   {
     tipo: 'RICE',
+    etiquetaCorta: 'RICE',
     titulo: 'Reglamento Interno (RICE)',
     subtitulo: 'Circ. 482/860 · Ley 21.809 · Ley 21.801 · Circ. 586',
   },
   {
     tipo: 'REGLAMENTO_EVALUACION_D67',
+    etiquetaCorta: 'D.67',
     titulo: 'Reglamento Evaluación (D.67)',
     subtitulo: 'Evaluación formativa, eximición y repitencia',
   },
   {
     tipo: 'PME_PDF',
+    etiquetaCorta: 'PME / PGCE',
     titulo: 'PME / PGCE Anual',
     subtitulo: 'Objetivos EID, acciones SEP/PIE y verificadores',
   },
@@ -125,6 +132,7 @@ export function AuditoriaDocumentalIA({
   onExportarPdf,
   onRequiereLogin,
   onNotificar,
+  onAbrirNorma,
 }: AuditoriaDocumentalIAProps) {
   const [docs, setDocs] = useState<Partial<Record<TipoDocumentoAuditoria, DocumentoProcesadoCliente>>>({});
   const [procesandoSlot, setProcesandoSlot] = useState<TipoDocumentoAuditoria | null>(null);
@@ -429,7 +437,7 @@ export function AuditoriaDocumentalIA({
                 )}
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                Extrae PDFs página por página en tu navegador (<code className="text-[var(--accent-text)]">pdfjs-dist</code>), calcula SHA-256 y anonimiza RUTs, correos y teléfonos antes de auditar coherencia PEI · RICE · D.67 · PME.
+                Extrae PDFs localmente en tu navegador, verifica integridad documental y anonimiza RUTs, correos y teléfonos antes de auditar coherencia PEI · RICE · D.67 · PME.
               </p>
             </div>
           </div>
@@ -445,8 +453,14 @@ export function AuditoriaDocumentalIA({
             </button>
             <button
               type="button"
+              disabled={!resultadoActual}
               onClick={onExportarPdf}
-              className="inline-flex items-center gap-1.5 rounded-lg border radar-card border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+              title={
+                resultadoActual
+                  ? 'Exportar informe ejecutivo en formato PDF A4'
+                  : 'Ejecuta o carga una auditoría para exportar el informe'
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border radar-card border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Printer className="h-4 w-4 text-[var(--accent)]" />
               Exportar Informe Ejecutivo (PDF)
@@ -531,7 +545,7 @@ export function AuditoriaDocumentalIA({
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="rounded bg-slate-200 dark:bg-zinc-800 px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]">
-                      {slot.tipo}
+                      {slot.etiquetaCorta}
                     </span>
                     {cargado && (
                       <button
@@ -598,10 +612,11 @@ export function AuditoriaDocumentalIA({
           })}
         </div>
 
-        {/* Botón de Ejecución Gemini */}
+        {/* Botón de Ejecución IA */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
           <div className="text-xs text-[var(--text-secondary)]">
-            Auditará para <strong className="text-[var(--text-primary)]">{perfil.nombre}</strong> ({perfil.dependencia})
+            Auditará para <strong className="text-[var(--text-primary)]">{perfil.nombre}</strong> (
+            {DEPENDENCIA_LABELS[perfil.dependencia]})
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -957,7 +972,18 @@ export function AuditoriaDocumentalIA({
                         </span>
                       </button>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {h.norma_relacionada && (
+                          <button
+                            type="button"
+                            onClick={() => onAbrirNorma?.(h.norma_relacionada)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)] transition hover:opacity-85"
+                            title="Abrir ficha legal SIE"
+                          >
+                            <BookOpen className="h-3 w-3" />
+                            {h.norma_relacionada}
+                          </button>
+                        )}
                         {h.utm_max_estimada > 0 && (
                           <span className="font-mono text-xs font-semibold text-red-700 dark:text-red-300">
                             {h.utm_max_estimada} UTM

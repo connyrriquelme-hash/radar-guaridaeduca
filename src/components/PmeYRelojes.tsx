@@ -28,12 +28,16 @@ import {
   NIVEL_MINEDUC_LABELS,
   formatClp,
 } from './formatters';
+import { TimelineRelojesLegales } from './TimelineRelojesLegales';
 
 interface PmeYRelojesProps {
   contexto: ContextoEvaluacionInstitucional;
   esColegioRealD1: boolean;
+  mesEscolar: number;
+  onCambiarMesEscolar: (mes: number) => void;
   onAccionCreada: (accion: AccionPmeSnapshot) => void;
   onProtocoloCreado: (protocolo: ProtocoloReloj) => void;
+  onAbrirNorma?: (referencia: string) => void;
 }
 
 const EVIDENCIA_BADGE: Record<0 | 1 | 2 | 3, { label: string; clase: string }> = {
@@ -62,8 +66,11 @@ const EVIDENCIA_BADGE: Record<0 | 1 | 2 | 3, { label: string; clase: string }> =
 export function PmeYRelojes({
   contexto,
   esColegioRealD1,
+  mesEscolar,
+  onCambiarMesEscolar,
   onAccionCreada,
   onProtocoloCreado,
+  onAbrirNorma,
 }: PmeYRelojesProps) {
   const [modalAccion, setModalAccion] = useState(false);
   const [modalProto, setModalProto] = useState(false);
@@ -357,7 +364,14 @@ export function PmeYRelojes({
         </div>
       </div>
 
-      {/* 2. Panel de Protocolos Activos Anonimizados con Relojes Legales Ley 21.809 */}
+      {/* 2. Línea de Tiempo Horizontal Interactiva de Relojes Legales (Marzo - Diciembre) */}
+      <TimelineRelojesLegales
+        mesEscolar={mesEscolar}
+        onSeleccionarMes={onCambiarMesEscolar}
+        onAbrirNorma={onAbrirNorma}
+      />
+
+      {/* 3. Panel de Protocolos Activos Anonimizados con Relojes Legales Ley 21.809 */}
       <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
