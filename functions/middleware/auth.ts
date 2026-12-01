@@ -3,6 +3,9 @@ import type { D1Database } from '@cloudflare/workers-types';
 
 export interface AuthEnv {
   DB?: D1Database;
+  GROQ_API_KEY?: string;
+  GROQ_MODEL?: string;
+  GROQ_MAX_CHARS?: string;
   GEMINI_API_KEY?: string;
   RADAR_ACCESS_CODE?: string;
   SESSION_SECRET?: string;

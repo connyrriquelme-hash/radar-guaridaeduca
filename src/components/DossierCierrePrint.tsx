@@ -122,7 +122,7 @@ export function DossierCierrePrint({
       {/* Síntesis IA: Cuenta Pública y Evaluación MINEDUC */}
       {sintesisIa && (
         <>
-          <div className="mt-5">
+          <div className="mt-5 break-inside-avoid">
             <h2 className="mb-2 text-sm font-bold text-zinc-900">
               3. Borrador de Cuenta Pública Anual ({contexto.anio_escolar})
             </h2>
@@ -152,7 +152,7 @@ export function DossierCierrePrint({
             </h2>
             <div className="space-y-2">
               {sintesisIa.balance_dimensiones.map((b) => (
-                <div key={b.dimension} className="rounded border border-zinc-300 p-2.5">
+                <div key={b.dimension} className="rounded border border-zinc-300 p-2.5 break-inside-avoid">
                   <div className="font-bold">
                     {ETIQUETAS_DIMENSION_PME[b.dimension]} — Nivel: {b.nivel_concrecion_evaluado}
                   </div>
@@ -200,7 +200,7 @@ export function DossierCierrePrint({
             </div>
           )}
 
-          <div className="mt-5">
+          <div className="mt-5 break-inside-avoid">
             <h2 className="mb-2 text-sm font-bold text-zinc-900">
               6. Top 5 Prioridades Estratégicas Año Siguiente
             </h2>

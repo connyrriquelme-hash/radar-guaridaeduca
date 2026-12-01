@@ -107,9 +107,9 @@ export function InformeEjecutivoPrint({
 
       {/* Resumen Ejecutivo IA (si existe auditoría cargada) */}
       {auditoriaIa && (
-        <div className="mt-5 rounded border border-zinc-300 p-4">
+        <div className="mt-5 rounded border border-zinc-300 p-4 break-inside-avoid">
           <h2 className="text-sm font-bold text-zinc-900">
-            Auditoría Documental Cruzada IA (Gemini 2.5 Flash)
+            Auditoría Documental Cruzada con IA ({auditoriaIa.modelo_ia ?? 'Motor IA Normativo'})
           </h2>
           <p className="mt-1.5 text-xs text-zinc-800">{auditoriaIa.auditoria.resumen_ejecutivo}</p>
           <div className="mt-3 grid grid-cols-4 gap-2 text-[11px]">
@@ -212,7 +212,7 @@ export function InformeEjecutivoPrint({
       </div>
 
       {/* Cuadro de Responsables por Cargo */}
-      <div className="mt-5">
+      <div className="mt-5 break-inside-avoid">
         <h2 className="mb-2 text-sm font-bold text-zinc-900">
           Cuadro Resumen de Responsables por Cargo
         </h2>
@@ -224,7 +224,7 @@ export function InformeEjecutivoPrint({
             const countIa =
               auditoriaIa?.hallazgos.filter((h) => h.cargo_responsable === cargo).length ?? 0;
             return (
-              <div key={cargo} className="rounded border border-zinc-300 p-2.5">
+              <div key={cargo} className="rounded border border-zinc-300 p-2.5 break-inside-avoid">
                 <div className="font-bold text-zinc-900">{CARGO_LABELS[cargo]}</div>
                 <div className="text-[11px] text-zinc-700">
                   Alertas motor: <strong>{countAlertas}</strong> · Hallazgos IA:{' '}

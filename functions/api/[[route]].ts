@@ -38,10 +38,12 @@ import {
   sanitizarPiiChileno,
 } from '../../src/shared/security/pii-scrubber';
 import {
-  ejecutarAuditoriaGemini,
-  GeminiConfigError,
-} from '../services/gemini-auditor';
-import { generarSintesisCierreGemini } from '../services/gemini-cierre-anual';
+  AiConfigError,
+  AiProviderHttpError,
+  resolverEstadoProveedorIA,
+} from '../services/ai-provider';
+import { ejecutarAuditoriaDocumentalIA } from '../services/gemini-auditor';
+import { generarSintesisCierreIA } from '../services/gemini-cierre-anual';
 import {
   construirResumenCierreDemo,
   obtenerResumenCierreDesdeD1,
@@ -418,16 +420,16 @@ app.use('/establecimientos', async (c, next) => {
 
 app.get('/health', async (c) => {
   const { catalogo, origen } = await obtenerCatalogoNormativo(c.env?.DB);
+  const estadoIa = resolverEstadoProveedorIA(c.env);
   return c.json({
     ok: true,
-    servicio: 'Radar GuaridaEduca API v2 (Fase 2)',
+    servicio: 'Radar GuaridaEduca API v3 (Fase 3)',
     entorno: 'cloudflare-pages-functions',
     d1_conectado: origen === 'd1',
-    gemini_configurado: Boolean(
-      c.env?.GEMINI_API_KEY &&
-        c.env.GEMINI_API_KEY.trim() !== '' &&
-        !c.env.GEMINI_API_KEY.includes('tu_api_key')
-    ),
+    groq_configurado: estadoIa.groq_configurado,
+    gemini_configurado: estadoIa.gemini_configurado,
+    proveedor_ia_activo: estadoIa.proveedor_ia_activo,
+    modelo_ia_activo: estadoIa.modelo_ia_activo,
     obligaciones_catalogo: catalogo.length,
     timestamp: new Date().toISOString(),
   });
@@ -566,8 +568,12 @@ app.post('/auditoria/ejecutar', async (c) => {
   });
 
   try {
-    const auditoriaIa = await ejecutarAuditoriaGemini(
-      c.env?.GEMINI_API_KEY,
+    const {
+      auditoria: auditoriaIa,
+      modelo_ia: modeloIaUsado,
+      proveedor: proveedorIaUsado,
+    } = await ejecutarAuditoriaDocumentalIA(
+      c.env,
       perfil,
       anio_escolar,
       docsSanitizados
@@ -603,8 +609,8 @@ app.post('/auditoria/ejecutar', async (c) => {
             .bind(
               auditoriaId,
               anioEscolarId,
-              'gemini-2.5-flash',
-              'cl-sie-2026-v2',
+              modeloIaUsado,
+              'cl-sie-2026-v3',
               bundleHash,
               auditoriaIa.puntaje_coherencia_global,
               auditoriaIa.puntaje_cumplimiento_normativo,
@@ -646,11 +652,12 @@ app.post('/auditoria/ejecutar', async (c) => {
 
           await registrarAuditLog(c.env.DB, {
             establecimientoId: perfil.id,
-            accion: 'EJECUTAR_AUDITORIA_IA_GEMINI',
+            accion: 'EJECUTAR_AUDITORIA_IA',
             entidad: 'auditorias_coherencia',
             entidadId: auditoriaId,
             detalle: {
-              modelo: 'gemini-2.5-flash',
+              proveedor: proveedorIaUsado,
+              modelo: modeloIaUsado,
               documentos: docsSanitizados.map((d) => d.tipo_documento),
               hallazgos_count: hallazgosConId.length,
               exposicion_utm_max: utmMaxTotal,
@@ -668,6 +675,8 @@ app.post('/auditoria/ejecutar', async (c) => {
     return c.json({
       ok: true,
       auditoria_id: auditoriaId,
+      modelo_ia: modeloIaUsado,
+      proveedor_ia: proveedorIaUsado,
       persistido_en_d1: persistidoEnD1,
       pii_anonimizado_backend: piiTotalBackend,
       exposicion_resumen: {
@@ -679,19 +688,25 @@ app.post('/auditoria/ejecutar', async (c) => {
       hallazgos: hallazgosConId,
     });
   } catch (err) {
-    if (err instanceof GeminiConfigError) {
+    if (err instanceof AiConfigError) {
       return c.json(
         {
           error: err.message,
-          codigo: 'GEMINI_API_KEY_NO_CONFIGURADA',
+          codigo: 'IA_API_KEY_NO_CONFIGURADA',
           instrucciones:
-            'En desarrollo local, copia .dev.vars.example a .dev.vars y pega tu API key de Google AI Studio. En producción, agrégala en Cloudflare Pages > Settings > Environment variables (Secret) como GEMINI_API_KEY.',
+            'Configura GROQ_API_KEY (recomendado) o GEMINI_API_KEY en .dev.vars (local) o como Secret en Cloudflare Pages.',
         },
         503
       );
     }
+    if (err instanceof AiProviderHttpError) {
+      return c.json(
+        { error: err.message, codigo: err.codigo },
+        err.status as 413 | 429 | 502
+      );
+    }
 
-    const msg = err instanceof Error ? err.message : 'Error inesperado al ejecutar auditoría Gemini';
+    const msg = err instanceof Error ? err.message : 'Error inesperado al ejecutar auditoría IA';
     return c.json({ error: msg }, 502);
   }
 });
@@ -1567,7 +1582,11 @@ app.post('/cierre/sintesis-ia', async (c) => {
     construirResumenCierreDemo(ctxParsed.data);
 
   try {
-    const sintesis = await generarSintesisCierreGemini(c.env?.GEMINI_API_KEY, {
+    const {
+      sintesis,
+      modelo_ia: modeloIaUsado,
+      proveedor: proveedorIaUsado,
+    } = await generarSintesisCierreIA(c.env, {
       perfil: ctxParsed.data.perfil,
       anio_escolar: ctxParsed.data.anio_escolar,
       evaluacion,
@@ -1581,6 +1600,8 @@ app.post('/cierre/sintesis-ia', async (c) => {
       entidad: 'cierre_anual',
       entidadId: `cierre-${ctxParsed.data.anio_escolar}-${ctxParsed.data.perfil.rbd}`,
       detalle: {
+        proveedor: proveedorIaUsado,
+        modelo: modeloIaUsado,
         cuota_usada_hoy: cuota.usadas_hoy,
         prioridades_count: sintesis.prioridades_estrategicas_proximo_anio.length,
       },
@@ -1588,20 +1609,28 @@ app.post('/cierre/sintesis-ia', async (c) => {
 
     return c.json({
       ok: true,
+      modelo_ia: modeloIaUsado,
+      proveedor_ia: proveedorIaUsado,
       cuota,
       sintesis,
     });
   } catch (err) {
-    if (err instanceof GeminiConfigError) {
+    if (err instanceof AiConfigError) {
       return c.json(
         {
           error: err.message,
-          codigo: 'GEMINI_API_KEY_NO_CONFIGURADA',
+          codigo: 'IA_API_KEY_NO_CONFIGURADA',
         },
         503
       );
     }
-    const msg = err instanceof Error ? err.message : 'Error generando síntesis anual con Gemini';
+    if (err instanceof AiProviderHttpError) {
+      return c.json(
+        { error: err.message, codigo: err.codigo },
+        err.status as 413 | 429 | 502
+      );
+    }
+    const msg = err instanceof Error ? err.message : 'Error generando síntesis anual con IA';
     return c.json({ error: msg }, 502);
   }
 });

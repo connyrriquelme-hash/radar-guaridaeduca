@@ -35,6 +35,7 @@ interface CierreAnualPMEProps {
   contexto: ContextoEvaluacionInstitucional;
   esColegioRealD1: boolean;
   autenticado: boolean;
+  motorIaInfo?: { proveedor: 'groq' | 'gemini' | 'ninguno'; modelo: string | null };
   resumenCierre: ResumenCierreAnual | null;
   sintesisIa: SintesisCierreAnualGemini | null;
   onResumenActualizado: (r: ResumenCierreAnual) => void;
@@ -59,6 +60,7 @@ export function CierreAnualPME({
   contexto,
   esColegioRealD1,
   autenticado,
+  motorIaInfo,
   resumenCierre,
   sintesisIa,
   onResumenActualizado,
@@ -284,7 +286,7 @@ export function CierreAnualPME({
         sintesis?: SintesisCierreAnualGemini;
       };
       if (!res.ok || !json.sintesis) {
-        setErrorIa(json.error ?? 'No se pudo generar la síntesis de cierre con Gemini.');
+        setErrorIa(json.error ?? 'No se pudo generar la síntesis de cierre con IA.');
         return;
       }
       onSintesisActualizada(json.sintesis);
@@ -805,11 +807,16 @@ export function CierreAnualPME({
           <div className="rounded-xl border border-[#b57edc]/35 bg-gradient-to-r from-[#b57edc]/15 via-[#14161D] to-[#14161D] p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-zinc-100">
-                  Generador IA de Balance Anual PME y Borrador de Cuenta Pública
-                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-zinc-100">
+                    Generador IA de Balance Anual PME y Borrador de Cuenta Pública
+                  </h3>
+                  <span className="rounded-full border border-[#b57edc]/40 bg-[#b57edc]/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#e2c6f7]">
+                    Motor IA: {motorIaInfo?.modelo ?? 'Sin configurar'}
+                  </span>
+                </div>
                 <p className="mt-1 text-xs text-zinc-300">
-                  Envía únicamente indicadores agregados determinísticos (cero datos personales) a Gemini 2.5 Flash para redactar el dossier traspasable a la Plataforma MINEDUC.
+                  Envía únicamente indicadores agregados determinísticos (cero datos personales) al motor IA activo para redactar el dossier traspasable a la Plataforma MINEDUC.
                 </p>
               </div>
               <button
@@ -821,7 +828,7 @@ export function CierreAnualPME({
                 {generandoIa ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Generando Dossier con Gemini...
+                    Generando Dossier con IA...
                   </>
                 ) : (
                   <>

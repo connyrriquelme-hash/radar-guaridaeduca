@@ -42,6 +42,16 @@
     margin: 14mm;
   }
 
+  tr,
+  .break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
   html,
   body {
     background-color: #ffffff !important;

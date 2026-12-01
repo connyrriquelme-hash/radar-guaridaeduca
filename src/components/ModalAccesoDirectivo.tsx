@@ -65,7 +65,7 @@ export function ModalAccesoDirectivo({
         </div>
 
         <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-          Para proteger tu base de datos Cloudflare D1 y controlar la cuota diaria de llamadas a Gemini 2.5 Flash, ingresa la clave de acceso institucional (sesión firmada HMAC-SHA256 en cookie HttpOnly).
+          Para proteger tu base de datos Cloudflare D1 y controlar la cuota diaria de llamadas al motor IA, ingresa la clave de acceso institucional (sesión firmada HMAC-SHA256 en cookie HttpOnly).
         </p>
 
         {modoFallbackLocal && (

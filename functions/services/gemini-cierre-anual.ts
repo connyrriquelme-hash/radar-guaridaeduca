@@ -6,10 +6,8 @@ import {
   type ResumenCierreAnual,
   type SintesisCierreAnualGemini,
 } from '../../src/shared/contracts/radar-v2-contracts';
-import { GeminiConfigError } from './gemini-auditor';
-
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+import type { AuthEnv } from '../middleware/auth';
+import { invocarIaEstructurada } from './ai-provider';
 
 const CIERRE_RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -110,8 +108,44 @@ const CIERRE_RESPONSE_SCHEMA = {
   },
 };
 
-export async function generarSintesisCierreGemini(
-  apiKey: string | undefined,
+const GROQ_SCHEMA_CIERRE_TEXTO = `{
+  "establecimiento_rbd": number (entero),
+  "anio_escolar": number (entero),
+  "balance_dimensiones": [
+    {
+      "dimension": "GESTION_PEDAGOGICA" | "LIDERAZGO" | "CONVIVENCIA_ESCOLAR" | "GESTION_RECURSOS",
+      "nivel_concrecion_evaluado": "CRITICO" | "INICIAL" | "EN_DESARROLLO" | "CONSOLIDADO",
+      "logros_sustentados_n2_n3": string,
+      "nudos_criticos_reales": string
+    }
+  ],
+  "borrador_evaluacion_anual_mineduc": [
+    {
+      "codigo_accion": string,
+      "nombre_accion": string,
+      "decision_continuidad": "MANTENER" | "REFORMULAR" | "POSTERGAR" | "ELIMINAR" | "CONCLUIDA",
+      "justificacion_tecnica_mineduc": string
+    }
+  ],
+  "borrador_cuenta_publica": {
+    "gestion_pedagogica_y_resultados": string,
+    "convivencia_y_clima": string,
+    "gestion_recursos_y_subvenciones": string,
+    "desafios_anio_siguiente": string
+  },
+  "prioridades_estrategicas_proximo_anio": [
+    {
+      "prioridad_num": number (entero 1..5),
+      "foco_estrategico": string,
+      "brecha_dia_o_sie_origen": string,
+      "cargo_responsable": "DIRECCION" | "UTP" | "INSPECTORIA" | "CONVIVENCIA" | "PIE" | "FINANZAS",
+      "meta_sugerida": string
+    }
+  ]
+}`;
+
+export async function generarSintesisCierreIA(
+  env: AuthEnv | undefined,
   params: {
     perfil: PerfilEstablecimiento;
     anio_escolar: number;
@@ -119,13 +153,11 @@ export async function generarSintesisCierreGemini(
     resumen_cierre: ResumenCierreAnual;
     acciones_pme: AccionPmeSnapshot[];
   }
-): Promise<SintesisCierreAnualGemini> {
-  if (!apiKey || apiKey.trim() === '' || apiKey.includes('tu_api_key')) {
-    throw new GeminiConfigError(
-      'GEMINI_API_KEY no está configurada. Configúrala en .dev.vars (local) o como Secret en Cloudflare Pages.'
-    );
-  }
-
+): Promise<{
+  sintesis: SintesisCierreAnualGemini;
+  modelo_ia: string;
+  proveedor: 'groq' | 'gemini';
+}> {
   // Solo se envían indicadores agregados determinísticos (CERO datos personales — Ley 21.719)
   const payloadAgregado = {
     establecimiento: {
@@ -160,7 +192,11 @@ export async function generarSintesisCierreGemini(
           a.presupuesto_planificado_clp > 0
             ? (a.presupuesto_ejecutado_clp / a.presupuesto_planificado_clp) * 100
             : 0;
-        return a.avance_pedagogico_pct < 75 || (pctFin >= 80 && a.avance_pedagogico_pct < 50) || a.evidencia_nivel_maximo <= 1;
+        return (
+          a.avance_pedagogico_pct < 75 ||
+          (pctFin >= 80 && a.avance_pedagogico_pct < 50) ||
+          a.evidencia_nivel_maximo <= 1
+        );
       })
       .map((a) => ({
         codigo_accion: a.codigo_accion,
@@ -173,7 +209,7 @@ export async function generarSintesisCierreGemini(
       })),
   };
 
-  const systemInstruction = `Eres un Consultor Senior en Gestión Escolar Chilena (PME MINEDUC, EID, Cuenta Pública Ley 20.529 y Rendición SIE).
+  const systemPrompt = `Eres un Consultor Senior en Gestión Escolar Chilena (PME MINEDUC, EID, Cuenta Pública Ley 20.529 y Rendición SIE).
 Debes generar un Dossier de Cierre Anual PME y Borrador de Cuenta Pública para el establecimiento RBD ${params.perfil.rbd} (${params.perfil.dependencia}, Año ${params.anio_escolar}) basándote EXCLUSIVAMENTE en los datos agregados provistos.
 Reglas:
 1. Redacta en español formal de Chile, listo para copiar a la Plataforma PME de MINEDUC y presentar al Consejo Escolar.
@@ -183,40 +219,21 @@ Reglas:
 5. En prioridades_estrategicas_proximo_anio entrega exactamente 5 prioridades numeradas del 1 al 5 cruzando brechas DIA + alertas SIE.
 6. No inventes cifras que no estén en el JSON entregado.`;
 
-  const response = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemInstruction }] },
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            {
-              text: `Genera el Dossier de Cierre Anual PME y Borrador de Cuenta Pública con base en este resumen determinístico:\n${JSON.stringify(payloadAgregado)}`,
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.15,
-        responseMimeType: 'application/json',
-        responseSchema: CIERRE_RESPONSE_SCHEMA,
-      },
-    }),
+  const userPrompt = `Genera el Dossier de Cierre Anual PME y Borrador de Cuenta Pública con base en este resumen determinístico:\n${JSON.stringify(payloadAgregado)}`;
+
+  const res = await invocarIaEstructurada({
+    env,
+    schema: SintesisCierreAnualGeminiSchema,
+    schemaDescripcionJsonGroq: GROQ_SCHEMA_CIERRE_TEXTO,
+    geminiResponseSchema: CIERRE_RESPONSE_SCHEMA,
+    systemPrompt,
+    userPrompt,
+    temperature: 0.1,
   });
 
-  if (!response.ok) {
-    const errText = await response.text().catch(() => 'Error desconocido');
-    throw new Error(`Error API Gemini (${response.status}): ${errText.slice(0, 400)}`);
-  }
-
-  const data = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  return {
+    sintesis: res.data,
+    modelo_ia: res.modelo_ia,
+    proveedor: res.proveedor,
   };
-
-  const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawJson) throw new Error('Gemini no devolvió contenido estructurado para el cierre anual.');
-
-  return SintesisCierreAnualGeminiSchema.parse(JSON.parse(rawJson));
 }

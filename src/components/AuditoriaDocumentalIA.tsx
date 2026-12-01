@@ -53,6 +53,7 @@ export interface HallazgoConEstado {
 
 export interface ResultadoAuditoriaUI {
   auditoria_id: string;
+  modelo_ia?: string;
   es_ejemplo_local?: boolean;
   persistido_en_d1: boolean;
   exposicion_utm_max: number;
@@ -63,6 +64,7 @@ export interface ResultadoAuditoriaUI {
 
 interface AuditoriaDocumentalIAProps {
   perfil: PerfilEstablecimiento;
+  motorIaInfo?: { proveedor: 'groq' | 'gemini' | 'ninguno'; modelo: string | null };
   resultadoActual: ResultadoAuditoriaUI | null;
   onResultadoCambio: (res: ResultadoAuditoriaUI) => void;
   onExportarPdf: () => void;
@@ -105,6 +107,7 @@ const ESTADOS_RESOLUCION: { valor: EstadoResolucionHallazgo; label: string }[] =
 
 export function AuditoriaDocumentalIA({
   perfil,
+  motorIaInfo,
   resultadoActual,
   onResultadoCambio,
   onExportarPdf,
@@ -237,6 +240,7 @@ export function AuditoriaDocumentalIA({
         error?: string;
         instrucciones?: string;
         auditoria_id?: string;
+        modelo_ia?: string;
         persistido_en_d1?: boolean;
         exposicion_resumen?: { utm_max: number; clp_max: number };
         auditoria?: AuditoriaCoherenciaGemini;
@@ -245,7 +249,7 @@ export function AuditoriaDocumentalIA({
 
       if (!res.ok || !json.auditoria || !json.hallazgos) {
         setErrorApi({
-          mensaje: json.error ?? 'Error al ejecutar la auditoría con Gemini 2.5 Flash.',
+          mensaje: json.error ?? 'Error al ejecutar la auditoría documental con IA.',
           instrucciones: json.instrucciones,
         });
         return;
@@ -253,6 +257,7 @@ export function AuditoriaDocumentalIA({
 
       onResultadoCambio({
         auditoria_id: json.auditoria_id ?? `aud-${Date.now()}`,
+        modelo_ia: json.modelo_ia,
         persistido_en_d1: Boolean(json.persistido_en_d1),
         exposicion_utm_max: json.exposicion_resumen?.utm_max ?? 0,
         exposicion_clp_max: json.exposicion_resumen?.clp_max ?? 0,
@@ -324,8 +329,18 @@ export function AuditoriaDocumentalIA({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-semibold text-zinc-100">
-                  Auditor Documental Cruzado — Gemini 2.5 Flash (Structured Outputs)
+                  Auditor Documental Cruzado con IA (Structured Outputs)
                 </h2>
+                <span className="rounded-full border border-[#b57edc]/40 bg-[#b57edc]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#e2c6f7]">
+                  Motor IA:{' '}
+                  {motorIaInfo?.modelo
+                    ? motorIaInfo.modelo
+                    : motorIaInfo?.proveedor === 'groq'
+                      ? 'Groq'
+                      : motorIaInfo?.proveedor === 'gemini'
+                        ? 'Gemini'
+                        : 'Sin configurar'}
+                </span>
                 <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
                   Ley 21.719 PII Scrubber Activo
                 </span>
@@ -489,12 +504,12 @@ export function AuditoriaDocumentalIA({
               {ejecutandoIa ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Auditando con Gemini 2.5 Flash...
+                  Auditando con IA...
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  Ejecutar Auditoría Cruzada con Gemini
+                  Ejecutar Auditoría Cruzada con IA
                 </>
               )}
             </button>
@@ -586,8 +601,8 @@ export function AuditoriaDocumentalIA({
               </div>
               <p className="mt-2 text-[11px] text-zinc-500">
                 {resultadoActual.es_ejemplo_local
-                  ? 'Vista de ejemplo estructurado (ejecuta con Gemini para auditoría real)'
-                  : `Auditoría ID: ${resultadoActual.auditoria_id}`}
+                  ? 'Vista de ejemplo estructurado (ejecuta con IA para auditoría real)'
+                  : `ID: ${resultadoActual.auditoria_id}${resultadoActual.modelo_ia ? ` · ${resultadoActual.modelo_ia}` : ''}`}
               </p>
             </div>
           </div>

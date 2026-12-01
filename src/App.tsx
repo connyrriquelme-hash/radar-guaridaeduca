@@ -75,12 +75,35 @@ export function App() {
   const [sintesisCierreIa, setSintesisCierreIa] = useState<SintesisCierreAnualGemini | null>(null);
   const [modoImpresion, setModoImpresion] = useState<ModoImpresion>('informe_ejecutivo');
 
-  // Estado de sesión directiva (HMAC cookie HttpOnly)
+  // Estado de sesión directiva (HMAC cookie HttpOnly) y motor IA activo
   const [autenticado, setAutenticado] = useState(false);
   const [modoFallbackLocal, setModoFallbackLocal] = useState(true);
   const [modalAuthAbierto, setModalAuthAbierto] = useState(false);
+  const [motorIaInfo, setMotorIaInfo] = useState<{
+    proveedor: 'groq' | 'gemini' | 'ninguno';
+    modelo: string | null;
+  }>({ proveedor: 'ninguno', modelo: null });
 
   useEffect(() => {
+    fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          json: {
+            proveedor_ia_activo?: 'groq' | 'gemini' | 'ninguno';
+            modelo_ia_activo?: string | null;
+          } | null
+        ) => {
+          if (json?.proveedor_ia_activo) {
+            setMotorIaInfo({
+              proveedor: json.proveedor_ia_activo,
+              modelo: json.modelo_ia_activo ?? null,
+            });
+          }
+        }
+      )
+      .catch(() => {});
+
     fetch('/api/auth/estado')
       .then((r) => (r.ok ? r.json() : null))
       .then((json: { autenticado?: boolean; modo_fallback_local?: boolean } | null) => {
@@ -250,7 +273,7 @@ export function App() {
     { id: 'tablero', label: 'Tablero Ejecutivo', icon: LayoutDashboard },
     { id: 'perfilador', label: 'Perfilador y Matriz SIE', icon: Scale },
     { id: 'pme_relojes', label: 'Concreción PME y Relojes', icon: ClipboardCheck },
-    { id: 'auditoria_ia', label: 'Auditoría Documental IA', icon: Sparkles, badge: 'Gemini' },
+    { id: 'auditoria_ia', label: 'Auditoría Documental IA', icon: Sparkles, badge: motorIaInfo.proveedor === 'groq' ? 'Groq' : motorIaInfo.proveedor === 'gemini' ? 'Gemini' : 'IA' },
     { id: 'cierre_anual', label: 'Cierre Anual y Recursos', icon: BarChart3, badge: 'Fase 3' },
   ];
 
@@ -478,6 +501,7 @@ export function App() {
             {vista === 'auditoria_ia' && (
               <AuditoriaDocumentalIA
                 perfil={contextoActivo.perfil}
+                motorIaInfo={motorIaInfo}
                 resultadoActual={auditoriaIa}
                 onResultadoCambio={setAuditoriaIa}
                 onExportarPdf={() => dispararImpresion('informe_ejecutivo')}
@@ -489,6 +513,7 @@ export function App() {
                 contexto={contextoActivo}
                 esColegioRealD1={modoReal}
                 autenticado={autenticado}
+                motorIaInfo={motorIaInfo}
                 resumenCierre={resumenCierre}
                 sintesisIa={sintesisCierreIa}
                 onResumenActualizado={setResumenCierre}
