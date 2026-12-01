@@ -66,18 +66,16 @@ function MatrizRiesgoRedSVG({
   const [hoverId, setHoverId] = useState<string | null>(null);
 
   const width = 560;
-  const height = 270;
-  const padL = 54;
-  const padR = 24;
-  const padT = 22;
+  const height = 288;
+  const padL = 56;
+  const padR = 28;
+  const padT = 36;
   const padB = 38;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
-  const maxUtm = Math.max(
-    1500,
-    Math.ceil(Math.max(...establecimientos.map((e) => e.exposicion_utm), 1000) / 500) * 500
-  );
+  const maxRawUtm = Math.max(...establecimientos.map((e) => e.exposicion_utm), 1000);
+  const maxUtm = Math.max(1500, Math.ceil((maxRawUtm * 1.15) / 500) * 500);
 
   const toX = (concrecionPct: number) =>
     padL + (Math.max(0, Math.min(100, concrecionPct)) / 100) * innerW;

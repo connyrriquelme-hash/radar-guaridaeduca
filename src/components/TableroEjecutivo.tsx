@@ -233,6 +233,8 @@ export function TableroEjecutivo({
               </p>
             </div>
             <RadarChartSVG
+              resumenDeclaradoPct={evaluacion.avance_pedagogico_bruto_pct}
+              resumenRealPct={evaluacion.indice_concrecion_real_pct}
               datos={evaluacion.dimensiones_pme.map((d): RadarEjeDatum => ({
                 etiqueta: d.etiqueta,
                 etiquetaCorta:

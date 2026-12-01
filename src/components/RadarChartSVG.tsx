@@ -9,9 +9,15 @@ export interface RadarEjeDatum {
 
 interface RadarChartSVGProps {
   datos: RadarEjeDatum[];
+  resumenDeclaradoPct?: number;
+  resumenRealPct?: number;
 }
 
-export function RadarChartSVG({ datos }: RadarChartSVGProps) {
+export function RadarChartSVG({
+  datos,
+  resumenDeclaradoPct,
+  resumenRealPct,
+}: RadarChartSVGProps) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const width = 360;
@@ -22,13 +28,15 @@ export function RadarChartSVG({ datos }: RadarChartSVGProps) {
   const anillos = [25, 50, 75, 100];
 
   const avgDeclarado =
-    datos.length > 0
+    resumenDeclaradoPct ??
+    (datos.length > 0
       ? Math.round(datos.reduce((s, d) => s + d.declaradoPct, 0) / datos.length)
-      : 0;
+      : 0);
   const avgReal =
-    datos.length > 0
+    resumenRealPct ??
+    (datos.length > 0
       ? Math.round(datos.reduce((s, d) => s + d.concrecionRealPct, 0) / datos.length)
-      : 0;
+      : 0);
   const brechaPts = avgReal - avgDeclarado;
 
   const getPunto = (idx: number, valorPct: number) => {

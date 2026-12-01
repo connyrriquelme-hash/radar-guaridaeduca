@@ -425,7 +425,7 @@ export function App() {
                 Radar GuaridaEduca
               </div>
               <div className="text-[11px] text-[var(--text-secondary)]">
-                Fase 3 · Cierre PME · SIE
+                Gestión PME · SIE · Red B2G
               </div>
             </div>
           </div>
