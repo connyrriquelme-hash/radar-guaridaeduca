@@ -369,6 +369,11 @@ export function AuditoriaDocumentalIA({
       ESTADOS_RESOLUCION.find((e) => e.valor === nuevoEstado)?.label ?? nuevoEstado;
     onNotificar?.(`Estado actualizado a "${etiquetaEstado}" · Exposición UTM recalculada`);
 
+    // Si es vista de ejemplo local o no persistida en D1, evitar PATCH innecesario que devuelve 401 sin sesión
+    if (resultadoActual.es_ejemplo_local || !resultadoActual.persistido_en_d1) {
+      return;
+    }
+
     try {
       await fetch(`/api/hallazgos/${encodeURIComponent(hallazgoId)}/estado`, {
         method: 'PATCH',
