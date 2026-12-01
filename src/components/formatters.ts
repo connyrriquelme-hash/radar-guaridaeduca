@@ -49,41 +49,49 @@ export const NIVEL_MINEDUC_LABELS: Record<
   NO_IMPLEMENTADA: {
     etiqueta: 'No Implementada',
     rango: '0%',
-    clase: 'bg-red-500/15 text-red-300 border-red-500/30',
+    clase:
+      'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/35',
   },
   IMPLEMENTACION_INICIAL: {
     etiqueta: 'Inicial',
     rango: '1–25%',
-    clase: 'bg-red-500/15 text-red-300 border-red-500/30',
+    clase:
+      'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/35',
   },
   IMPLEMENTACION_INTERMEDIA: {
     etiqueta: 'Intermedia',
     rango: '26–50%',
-    clase: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    clase:
+      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/35',
   },
   IMPLEMENTACION_AVANZADA: {
     etiqueta: 'Avanzada',
     rango: '51–75%',
-    clase: 'bg-purple-500/15 text-purple-200 border-[#b57edc]/40',
+    clase:
+      'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-500/15 dark:text-purple-200 dark:border-[#b57edc]/40',
   },
   IMPLEMENTACION_COMPLETA: {
     etiqueta: 'Completa',
     rango: '76–100%',
-    clase: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    clase:
+      'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/35',
   },
 };
 
 export const SEVERIDAD_SIE_STYLES: Record<SeveridadSie, { label: string; clase: string }> = {
   GRAVE: {
     label: 'Grave (501–1000 UTM)',
-    clase: 'bg-red-500/15 text-red-300 border-red-500/30',
+    clase:
+      'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/35',
   },
   MENOS_GRAVE: {
     label: 'Menos Grave (51–500 UTM)',
-    clase: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    clase:
+      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/35',
   },
   LEVE: {
     label: 'Leve (1–50 UTM)',
-    clase: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    clase:
+      'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/35',
   },
 };

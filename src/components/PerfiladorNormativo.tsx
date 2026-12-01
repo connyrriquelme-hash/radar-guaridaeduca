@@ -188,15 +188,15 @@ export function PerfiladorNormativo({
   return (
     <div className="space-y-6">
       {/* Panel de Configuración del Perfilador */}
-      <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+      <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-5 w-5 text-[#b57edc]" />
+            <SlidersHorizontal className="h-5 w-5 text-[var(--accent)]" />
             <div>
-              <h2 className="text-base font-semibold text-zinc-100">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
                 Perfilador Normativo Dinámico (Unión Discriminada Zod)
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Modifica dependencia, niveles y programas para recalcular en vivo la matriz fiscalizable SIE
               </p>
             </div>
@@ -205,8 +205,8 @@ export function PerfiladorNormativo({
             <span
               className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${
                 validacionZod.success
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                  : 'border-red-500/30 bg-red-500/10 text-red-300'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
+                  : 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300'
               }`}
             >
               {validacionZod.success ? 'Perfil Válido (Ley 20.529)' : 'Combinación Inválida'}
@@ -214,7 +214,7 @@ export function PerfiladorNormativo({
             <button
               type="button"
               onClick={() => setModalAbierto(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-3 py-1.5 text-xs font-semibold text-[#0A0A0C] transition hover:bg-[#c695e9]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-on)] transition hover:bg-[var(--accent-hover)]"
             >
               <Plus className="h-3.5 w-3.5" />
               Registrar establecimiento propio
@@ -234,8 +234,8 @@ export function PerfiladorNormativo({
                   onClick={() => cambiarDependencia(dep)}
                   className={`rounded-lg border px-3.5 py-2.5 text-left text-xs font-medium transition ${
                     active
-                      ? 'border-[#b57edc] bg-[#b57edc]/15 text-purple-100'
-                      : 'border-[#232634] bg-[#0F1117] text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {DEPENDENCIA_LABELS[dep]}
@@ -247,8 +247,8 @@ export function PerfiladorNormativo({
 
         {/* Toggles de Niveles y Regímenes */}
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-lg border border-[#232634] bg-[#0F1117] p-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          <div className="radar-surface-2 rounded-lg border p-4">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Niveles Educativos Impartidos
             </h3>
             <div className="flex flex-wrap gap-3">
@@ -262,13 +262,13 @@ export function PerfiladorNormativo({
               ).map(([campo, label]) => (
                 <label
                   key={campo}
-                  className="flex cursor-pointer items-center gap-2 rounded-md border border-[#232634] bg-[#14161D] px-3 py-2 text-xs text-zinc-200"
+                  className="flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 >
                   <input
                     type="checkbox"
                     checked={perfil[campo]}
                     onChange={(e) => setPerfil({ ...perfil, [campo]: e.target.checked })}
-                    className="h-3.5 w-3.5 accent-[#b57edc]"
+                    className="h-3.5 w-3.5 accent-[var(--accent)]"
                   />
                   {label}
                 </label>
@@ -276,14 +276,14 @@ export function PerfiladorNormativo({
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#232634] bg-[#0F1117] p-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          <div className="radar-surface-2 rounded-lg border p-4">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Subvenciones, Programas y Régimen Financiero
             </h3>
             <div className="flex flex-wrap gap-3">
               <label
-                className={`flex items-center gap-2 rounded-md border border-[#232634] bg-[#14161D] px-3 py-2 text-xs ${
-                  esPagado ? 'cursor-not-allowed opacity-50' : 'cursor-pointer text-zinc-200'
+                className={`flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs ${
+                  esPagado ? 'cursor-not-allowed opacity-55 text-[var(--text-secondary)]' : 'cursor-pointer text-[var(--text-primary)]'
                 }`}
               >
                 <input
@@ -295,15 +295,15 @@ export function PerfiladorNormativo({
                       setPerfil({ ...perfil, tiene_convenio_sep: e.target.checked });
                     }
                   }}
-                  className="h-3.5 w-3.5 accent-[#b57edc]"
+                  className="h-3.5 w-3.5 accent-[var(--accent)]"
                 />
                 Convenio SEP (Ley 20.248)
-                {esPagado && <Lock className="h-3 w-3 text-zinc-500" />}
+                {esPagado && <Lock className="h-3 w-3 text-[var(--text-muted)]" />}
               </label>
 
               <label
-                className={`flex items-center gap-2 rounded-md border border-[#232634] bg-[#14161D] px-3 py-2 text-xs ${
-                  esPagado ? 'cursor-not-allowed opacity-50' : 'cursor-pointer text-zinc-200'
+                className={`flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs ${
+                  esPagado ? 'cursor-not-allowed opacity-55 text-[var(--text-secondary)]' : 'cursor-pointer text-[var(--text-primary)]'
                 }`}
               >
                 <input
@@ -315,29 +315,29 @@ export function PerfiladorNormativo({
                       setPerfil({ ...perfil, tiene_pie: e.target.checked });
                     }
                   }}
-                  className="h-3.5 w-3.5 accent-[#b57edc]"
+                  className="h-3.5 w-3.5 accent-[var(--accent)]"
                 />
                 Programa PIE (D.170)
-                {esPagado && <Lock className="h-3 w-3 text-zinc-500" />}
+                {esPagado && <Lock className="h-3 w-3 text-[var(--text-muted)]" />}
               </label>
 
-              <div className="flex items-center gap-2 rounded-md border border-[#232634] bg-[#14161D] px-3 py-2 text-xs text-zinc-400">
-                <Lock className="h-3 w-3 text-[#b57edc]" />
+              <div className="flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                <Lock className="h-3 w-3 text-[var(--accent)]" />
                 Compras Públicas:{' '}
-                <strong className="text-zinc-200">
+                <strong className="text-[var(--text-primary)]">
                   {perfil.sujeto_compras_publicas ? 'Obligatorio (SLEP/Muni)' : 'No aplica'}
                 </strong>
               </div>
 
-              <div className="flex items-center gap-2 rounded-md border border-[#232634] bg-[#14161D] px-3 py-2 text-xs text-zinc-400">
-                <Lock className="h-3 w-3 text-[#b57edc]" />
+              <div className="flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                <Lock className="h-3 w-3 text-[var(--accent)]" />
                 Adscrito SAE:{' '}
-                <strong className="text-zinc-200">{perfil.adscrito_sae ? 'Sí' : 'No'}</strong>
+                <strong className="text-[var(--text-primary)]">{perfil.adscrito_sae ? 'Sí' : 'No'}</strong>
               </div>
             </div>
 
             {esPagado && (
-              <p className="mt-2.5 text-[11px] text-amber-300/90">
+              <p className="mt-2.5 text-[11px] font-medium text-amber-800 dark:text-amber-300/90">
                 Restricción legal automática: Un establecimiento Particular Pagado no puede suscribir SEP, PIE subvencionado ni SAE, pero sí está fiscalizado por Circular 482/860, Circular 586 (DEC), Ley 21.801, Ley 21.809, D.67, PISE, Ley Karin y Ley 21.719.
               </p>
             )}
@@ -347,51 +347,61 @@ export function PerfiladorNormativo({
 
       {/* Resumen de Matriz Aplicable */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#232634] bg-[#14161D] p-4">
-          <span className="text-xs text-zinc-400">Obligaciones Aplicables</span>
-          <div className="mt-1 text-2xl font-bold text-zinc-100">
+        <div className="radar-card rounded-xl border p-4">
+          <span className="text-xs text-[var(--text-secondary)]">Obligaciones Aplicables</span>
+          <div className="mt-1 text-2xl font-bold text-[var(--text-primary)]">
             {obligacionesAplicables.length}{' '}
-            <span className="text-xs font-normal text-zinc-500">/ {catalogo.length} catálogo</span>
+            <span className="text-xs font-normal text-[var(--text-secondary)]">
+              / {catalogo.length} catálogo
+            </span>
           </div>
         </div>
-        <div className="rounded-xl border border-red-500/25 bg-[#14161D] p-4">
-          <span className="text-xs text-red-300">Infracciones Graves</span>
-          <div className="mt-1 text-2xl font-bold text-red-300">{resumen.graves}</div>
+        <div className="radar-card rounded-xl border border-red-200 p-4 dark:border-red-500/25">
+          <span className="text-xs font-medium text-red-700 dark:text-red-300">
+            Infracciones Graves
+          </span>
+          <div className="mt-1 text-2xl font-bold text-red-700 dark:text-red-300">
+            {resumen.graves}
+          </div>
         </div>
-        <div className="rounded-xl border border-amber-500/25 bg-[#14161D] p-4">
-          <span className="text-xs text-amber-300">Menos Graves / Leves</span>
-          <div className="mt-1 text-2xl font-bold text-amber-300">
+        <div className="radar-card rounded-xl border border-amber-200 p-4 dark:border-amber-500/25">
+          <span className="text-xs font-medium text-amber-800 dark:text-amber-300">
+            Menos Graves / Leves
+          </span>
+          <div className="mt-1 text-2xl font-bold text-amber-800 dark:text-amber-300">
             {resumen.menosGraves}{' '}
-            <span className="text-sm font-normal text-sky-300">/ {resumen.leves} leves</span>
+            <span className="text-sm font-normal text-sky-700 dark:text-sky-300">
+              / {resumen.leves} leves
+            </span>
           </div>
         </div>
-        <div className="rounded-xl border border-[#232634] bg-[#14161D] p-4">
-          <span className="text-xs text-zinc-400">Techo Teórico Acumulado</span>
-          <div className="mt-1 font-mono text-xl font-bold text-[#d3aef0]">
+        <div className="radar-card rounded-xl border p-4">
+          <span className="text-xs text-[var(--text-secondary)]">Techo Teórico Acumulado</span>
+          <div className="mt-1 font-mono text-xl font-bold text-[var(--accent-text)]">
             {resumen.utmMaxTotal.toLocaleString('es-CL')} UTM
           </div>
         </div>
       </div>
 
       {/* Tabla de Matriz Normativa */}
-      <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+      <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
         <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-2">
-            <Scale className="h-5 w-5 text-[#b57edc]" />
-            <h3 className="text-sm font-semibold text-zinc-100">
+            <Scale className="h-5 w-5 text-[var(--accent)]" />
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               Matriz Normativa Fiscalizable SIE ({obligacionesFiltradas.length})
             </h3>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-500" />
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
               <input
                 type="text"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar ley, circular o criterio..."
-                className="w-60 rounded-lg border border-[#262938] bg-[#0F1117] py-1.5 pl-8 pr-3 text-xs text-zinc-200 placeholder:text-zinc-500 focus:border-[#b57edc] focus:outline-none"
+                className="w-60 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
 
@@ -402,8 +412,8 @@ export function PerfiladorNormativo({
                 onClick={() => setSeveridadFiltro(sev)}
                 className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
                   severidadFiltro === sev
-                    ? 'bg-[#b57edc] text-[#0A0A0C]'
-                    : 'border border-[#262938] bg-[#0F1117] text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-[var(--accent)] text-[var(--accent-on)]'
+                    : 'border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {sev === 'TODAS' ? 'Todas' : sev.replace('_', ' ')}
@@ -415,39 +425,45 @@ export function PerfiladorNormativo({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#232634] text-[11px] uppercase tracking-wider text-zinc-500">
+              <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
                 <th className="py-3 pr-4">Código / Norma</th>
                 <th className="py-3 pr-4">Severidad SIE y UTM</th>
                 <th className="py-3 pr-4">Responsable</th>
                 <th className="py-3">Criterio de Fiscalización SIE</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E212E]">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {obligacionesFiltradas.map((norma) => {
                 const style = SEVERIDAD_SIE_STYLES[norma.severidad_sie];
                 return (
-                  <tr key={norma.codigo} className="align-top hover:bg-[#191C26]/70">
+                  <tr key={norma.codigo} className="align-top hover:bg-[var(--bg-surface-2)]/70">
                     <td className="py-3.5 pr-4">
-                      <div className="font-mono text-[11px] font-semibold text-[#d3aef0]">
+                      <div className="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
                         {norma.codigo}
                       </div>
-                      <div className="mt-0.5 font-medium text-zinc-100">{norma.titulo}</div>
-                      <div className="mt-0.5 text-[11px] text-zinc-500">{norma.cuerpo_legal}</div>
+                      <div className="mt-0.5 font-medium text-[var(--text-primary)]">
+                        {norma.titulo}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                        {norma.cuerpo_legal}
+                      </div>
                     </td>
-                    <td className="py-3.5 pr-4 whitespace-nowrap">
-                      <span className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${style.clase}`}>
+                    <td className="whitespace-nowrap py-3.5 pr-4">
+                      <span
+                        className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${style.clase}`}
+                      >
                         {style.label}
                       </span>
-                      <div className="mt-1 font-mono text-[11px] text-zinc-400">
+                      <div className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
                         Hasta {formatClp(norma.utm_max * UTM_REFERENCIA_CL_2026)}
                       </div>
                     </td>
-                    <td className="py-3.5 pr-4 whitespace-nowrap">
-                      <span className="rounded bg-zinc-800/90 px-2 py-1 text-[11px] text-zinc-300">
+                    <td className="whitespace-nowrap py-3.5 pr-4">
+                      <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)]">
                         {CARGO_LABELS[norma.cargo_responsable]}
                       </span>
                     </td>
-                    <td className="py-3.5 text-zinc-300 leading-relaxed">
+                    <td className="py-3.5 leading-relaxed text-[var(--text-secondary)]">
                       {norma.criterio_fiscalizacion_sie}
                     </td>
                   </tr>
@@ -460,106 +476,111 @@ export function PerfiladorNormativo({
 
       {/* Modal: Registrar Establecimiento Propio en D1 */}
       {modalAbierto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg rounded-xl border border-[#2C3042] bg-[#14161D] p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#232634] pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
+          <div className="radar-card w-full max-w-lg rounded-xl border p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-[#b57edc]" />
-                <h3 className="text-sm font-semibold text-zinc-100">
+                <Building2 className="h-4 w-4 text-[var(--accent)]" />
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   Registrar Establecimiento Propio en D1
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setModalAbierto(false)}
-                className="text-zinc-400 hover:text-zinc-200"
+                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="mt-2.5 text-xs text-zinc-400">
-              Se guardará con el perfil normativo activo (<strong>{DEPENDENCIA_LABELS[perfil.dependencia]}</strong>, {obligacionesAplicables.length} obligaciones auto-generadas en <code>cumplimiento_normativo</code>) y activará el Modo Colegio Real.
+            <p className="mt-2.5 text-xs text-[var(--text-secondary)]">
+              Se guardará con el perfil normativo activo (
+              <strong className="text-[var(--text-primary)]">
+                {DEPENDENCIA_LABELS[perfil.dependencia]}
+              </strong>
+              , {obligacionesAplicables.length} obligaciones auto-generadas en{' '}
+              <code>cumplimiento_normativo</code>) y activará el Modo Colegio Real.
             </p>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+            <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
               <div>
-                <label className="block text-zinc-400">RBD</label>
+                <label className="block text-[var(--text-secondary)]">RBD</label>
                 <input
                   type="number"
                   value={formRbd}
                   onChange={(e) => setFormRbd(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="block text-zinc-400">DV RBD (1 carácter)</label>
+                <label className="block text-[var(--text-secondary)]">DV RBD (1 carácter)</label>
                 <input
                   type="text"
                   maxLength={1}
                   value={formDv}
                   onChange={(e) => setFormDv(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-zinc-400">Nombre Establecimiento</label>
+                <label className="block text-[var(--text-secondary)]">Nombre Establecimiento</label>
                 <input
                   type="text"
                   value={formNombre}
                   onChange={(e) => setFormNombre(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="block text-zinc-400">RUT Sostenedor (Módulo 11)</label>
+                <label className="block text-[var(--text-secondary)]">RUT Sostenedor (Módulo 11)</label>
                 <input
                   type="text"
                   value={formRutSost}
                   onChange={(e) => setFormRutSost(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="block text-zinc-400">Matrícula Actual</label>
+                <label className="block text-[var(--text-secondary)]">Matrícula Actual</label>
                 <input
                   type="number"
                   value={formMatricula}
                   onChange={(e) => setFormMatricula(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-zinc-400">Razón Social Sostenedor</label>
+                <label className="block text-[var(--text-secondary)]">Razón Social Sostenedor</label>
                 <input
                   type="text"
                   value={formNombreSost}
                   onChange={(e) => setFormNombreSost(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="block text-zinc-400">Comuna</label>
+                <label className="block text-[var(--text-secondary)]">Comuna</label>
                 <input
                   type="text"
                   value={formComuna}
                   onChange={(e) => setFormComuna(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="block text-zinc-400">Región</label>
+                <label className="block text-[var(--text-secondary)]">Región</label>
                 <input
                   type="text"
                   value={formRegion}
                   onChange={(e) => setFormRegion(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 />
               </div>
             </div>
 
             {errorRegistro && (
-              <div className="mt-3 rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 text-xs text-red-300">
+              <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-300">
                 {errorRegistro}
               </div>
             )}
@@ -568,7 +589,7 @@ export function PerfiladorNormativo({
               <button
                 type="button"
                 onClick={() => setModalAbierto(false)}
-                className="rounded-lg border border-[#262938] bg-[#0F1117] px-3.5 py-2 text-xs text-zinc-300"
+                className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3.5 py-2 text-xs text-[var(--text-primary)]"
               >
                 Cancelar
               </button>
@@ -576,7 +597,7 @@ export function PerfiladorNormativo({
                 type="button"
                 disabled={guardando}
                 onClick={() => void registrarEstablecimientoEnD1()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-4 py-2 text-xs font-semibold text-[#0A0A0C] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
               >
                 {guardando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Guardar en D1 y Activar

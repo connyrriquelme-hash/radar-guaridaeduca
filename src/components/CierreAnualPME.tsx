@@ -310,27 +310,27 @@ export function CierreAnualPME({
   return (
     <div className="space-y-6">
       {/* Encabezado y Sub-navegación */}
-      <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+      <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-zinc-100">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Cierre Anual PME, Finanzas SIE y Cuenta Pública ({contexto.anio_escolar})
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[var(--text-secondary)]">
               Carga planillas Excel/CSV, audita concentración RR.HH. y descalces SIE, valida evidencias N1/N2/N3 y genera el dossier anual
             </p>
           </div>
           <button
             type="button"
             onClick={onExportarDossierPdf}
-            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#2C3042] bg-[#0F1117] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-[#b57edc]/60 lg:self-center"
+            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] lg:self-center"
           >
-            <Printer className="h-4 w-4 text-[#b57edc]" />
+            <Printer className="h-4 w-4 text-[var(--accent)]" />
             Exportar Dossier de Cierre Anual (PDF)
           </button>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-[#232634] pt-4">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-4">
           {(
             [
               ['csv', '1. Carga de Datos (CSV)', FileSpreadsheet],
@@ -347,8 +347,8 @@ export function CierreAnualPME({
                 onClick={() => setSubTab(id)}
                 className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition ${
                   active
-                    ? 'bg-[#b57edc] text-[#0A0A0C]'
-                    : 'border border-[#262938] bg-[#0F1117] text-zinc-300 hover:border-[#b57edc]/50'
+                    ? 'bg-[var(--accent)] text-[var(--accent-on)]'
+                    : 'border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--accent-border)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -362,11 +362,11 @@ export function CierreAnualPME({
       {/* SUB-TAB 1: CARGA DE DATOS (CSV) */}
       {subTab === 'csv' && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-            <h3 className="text-sm font-semibold text-zinc-100">
+          <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               Plantillas CSV Compatibles con Excel en Español de Chile (UTF-8 BOM + punto y coma)
             </h3>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               Descarga una plantilla, complétala en Excel y súbela aquí para validar fila por fila con Zod antes de guardar en D1.
             </p>
 
@@ -383,8 +383,8 @@ export function CierreAnualPME({
                   key={key}
                   className={`rounded-lg border p-3.5 transition ${
                     tipoCsv === key
-                      ? 'border-[#b57edc] bg-[#b57edc]/10'
-                      : 'border-[#232634] bg-[#0F1117]'
+                      ? 'border-[var(--accent)] bg-[var(--accent)]/10'
+                      : 'radar-surface-2 border-[var(--border-subtle)]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -396,38 +396,38 @@ export function CierreAnualPME({
                         setErroresCsv([]);
                         setArchivoCsvNombre('');
                       }}
-                      className="text-left text-xs font-semibold text-zinc-100"
+                      className="text-left text-xs font-semibold text-[var(--text-primary)]"
                     >
                       {titulo}
                     </button>
                     <button
                       type="button"
                       onClick={() => descargarPlantillaCsv(key)}
-                      className="inline-flex items-center gap-1 rounded border border-[#2C3042] bg-[#14161D] px-2 py-1 text-[10px] font-medium text-[#d3aef0] hover:border-[#b57edc]"
+                      className="inline-flex items-center gap-1 rounded border radar-card border-[var(--border-strong)] px-2 py-1 text-[10px] font-medium text-[var(--accent-text)] hover:border-[var(--accent)]"
                     >
                       <Download className="h-3 w-3" />
                       Plantilla
                     </button>
                   </div>
-                  <p className="mt-1.5 text-[11px] text-zinc-400">{desc}</p>
+                  <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">{desc}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-4 flex flex-col gap-3 rounded-lg border border-dashed border-[#34384E] bg-[#0F1117] p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-4 flex flex-col gap-3 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div className="text-xs font-semibold text-zinc-100">
-                  Importar planilla de tipo: <span className="uppercase text-[#d3aef0]">{tipoCsv}</span>
+                <div className="text-xs font-semibold text-[var(--text-primary)]">
+                  Importar planilla de tipo: <span className="uppercase text-[var(--accent-text)]">{tipoCsv}</span>
                 </div>
-                <p className="mt-0.5 text-[11px] text-zinc-400">
+                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                   {archivoCsvNombre
                     ? `Archivo cargado: ${archivoCsvNombre} (${previewFilas.length} válidas, ${erroresCsv.length} con error)`
                     : 'Acepta archivos .csv separados por punto y coma (;) o coma (,)'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#2C3042] bg-[#14161D] px-3 py-2 text-xs font-medium text-zinc-200 hover:border-[#b57edc]">
-                  <FileUp className="h-4 w-4 text-[#b57edc]" />
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border radar-card border-[var(--border-strong)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]">
+                  <FileUp className="h-4 w-4 text-[var(--accent)]" />
                   Seleccionar CSV
                   <input
                     type="file"
@@ -444,7 +444,7 @@ export function CierreAnualPME({
                   type="button"
                   disabled={previewFilas.length === 0 || importando}
                   onClick={() => void importarCsvEnD1()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-4 py-2 text-xs font-semibold text-[#0A0A0C] disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)] disabled:opacity-40"
                 >
                   {importando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                   Guardar {previewFilas.length} fila(s) en D1
@@ -453,19 +453,19 @@ export function CierreAnualPME({
             </div>
 
             {!esColegioRealD1 && (
-              <p className="mt-2.5 text-[11px] text-amber-300">
+              <p className="mt-2.5 text-[11px] text-amber-700 dark:text-amber-300">
                 Nota: Para persistir CSV masivos en D1, registra primero un establecimiento propio en "Perfilador y Matriz SIE" (+ Registrar establecimiento propio).
               </p>
             )}
 
             {mensajeCsv && (
-              <div className="mt-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+              <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-200">
                 {mensajeCsv}
               </div>
             )}
 
             {erroresCsv.length > 0 && (
-              <div className="mt-3 rounded-lg border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-200">
+              <div className="mt-3 rounded-lg border border-red-200 bg-red-50 dark:border-red-500/35 dark:bg-red-500/10 p-3 text-xs text-red-800 dark:text-red-200">
                 <div className="font-semibold">Errores de validación Zod detectados ({erroresCsv.length}):</div>
                 <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px]">
                   {erroresCsv.slice(0, 8).map((err, i) => (
@@ -478,22 +478,22 @@ export function CierreAnualPME({
             )}
 
             {previewFilas.length > 0 && (
-              <div className="mt-4 overflow-x-auto rounded-lg border border-[#232634]">
+              <div className="mt-4 overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
                 <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
-                    <tr className="bg-[#0F1117] text-zinc-400">
+                    <tr className="bg-[var(--bg-surface-2)] text-[var(--text-secondary)]">
                       {Object.keys(previewFilas[0] as Record<string, unknown>).map((k) => (
-                        <th key={k} className="border-b border-[#232634] px-3 py-2 font-mono">
+                        <th key={k} className="border-b border-[var(--border-subtle)] px-3 py-2 font-mono">
                           {k}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1E212E]">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {previewFilas.slice(0, 6).map((fila, idx) => (
                       <tr key={idx}>
                         {Object.values(fila as Record<string, unknown>).map((v, j) => (
-                          <td key={j} className="px-3 py-2 text-zinc-200">
+                          <td key={j} className="px-3 py-2 text-[var(--text-primary)]">
                             {String(v ?? '')}
                           </td>
                         ))}
@@ -512,40 +512,40 @@ export function CierreAnualPME({
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {resumenCierre.balance_fuentes.map((f) => (
-              <div key={f.fuente} className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+              <div key={f.fuente} className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
                 <div className="flex items-center justify-between">
-                  <span className="rounded bg-[#b57edc]/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-[#d3aef0]">
+                  <span className="rounded bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--accent-text)]">
                     {f.fuente}
                   </span>
-                  <span className="font-mono text-sm font-bold text-zinc-100">
+                  <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
                     {f.ejecucion_pct}% ejecutado
                   </span>
                 </div>
 
                 <div className="mt-3 space-y-1 text-xs">
-                  <div className="flex justify-between text-zinc-400">
+                  <div className="flex justify-between text-[var(--text-secondary)]">
                     <span>Asignado:</span>
-                    <span className="font-mono text-zinc-200">{formatClp(f.asignado_clp)}</span>
+                    <span className="font-mono text-[var(--text-primary)]">{formatClp(f.asignado_clp)}</span>
                   </div>
-                  <div className="flex justify-between text-zinc-400">
+                  <div className="flex justify-between text-[var(--text-secondary)]">
                     <span>Ejecutado:</span>
-                    <span className="font-mono text-emerald-300">{formatClp(f.ejecutado_clp)}</span>
+                    <span className="font-mono text-emerald-700 dark:text-emerald-300">{formatClp(f.ejecutado_clp)}</span>
                   </div>
-                  <div className="flex justify-between text-zinc-400">
+                  <div className="flex justify-between text-[var(--text-secondary)]">
                     <span>Saldo proyectado:</span>
-                    <span className="font-mono text-amber-300">{formatClp(f.saldo_clp)}</span>
+                    <span className="font-mono text-amber-700 dark:text-amber-300">{formatClp(f.saldo_clp)}</span>
                   </div>
                 </div>
 
-                <div className="mt-3 border-t border-[#232634] pt-3">
-                  <div className="mb-1 flex justify-between text-[11px] text-zinc-400">
+                <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
+                  <div className="mb-1 flex justify-between text-[11px] text-[var(--text-secondary)]">
                     <span>Concentración en RR.HH.</span>
-                    <span className="font-mono text-zinc-200">{f.rrhh_pct}%</span>
+                    <span className="font-mono text-[var(--text-primary)]">{f.rrhh_pct}%</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-800">
                     <div
                       className={`h-full rounded-full ${
-                        f.rrhh_pct > 75 ? 'bg-amber-400' : 'bg-[#b57edc]'
+                        f.rrhh_pct > 75 ? 'bg-amber-400' : 'bg-[var(--accent)]'
                       }`}
                       style={{ width: `${Math.min(100, f.rrhh_pct)}%` }}
                     />
@@ -557,15 +557,15 @@ export function CierreAnualPME({
 
           {/* Alertas de Descalce SIE y ATE Ley 20.845 */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+            <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
               <div className="flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-red-400" />
-                <h3 className="text-sm font-semibold text-zinc-100">
+                <ShieldAlert className="h-4 w-4 text-red-600 dark:text-red-400" />
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   Gastos Sin Acción PME Vinculada ({resumenCierre.gastos_sin_accion_pme.length})
                 </h3>
               </div>
               {resumenCierre.gastos_sin_accion_pme.length === 0 ? (
-                <p className="mt-3 flex items-center gap-2 text-xs text-emerald-300">
+                <p className="mt-3 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
                   <CheckCircle2 className="h-4 w-4" /> Sin descalces SIE detectados.
                 </p>
               ) : (
@@ -573,30 +573,30 @@ export function CierreAnualPME({
                   {resumenCierre.gastos_sin_accion_pme.map((g) => (
                     <div
                       key={g.id}
-                      className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs"
+                      className="rounded-lg border border-red-200 bg-red-50/70 dark:border-red-500/30 dark:bg-red-500/5 p-3 text-xs"
                     >
                       <div className="flex justify-between font-mono">
-                        <span className="text-red-300">
+                        <span className="text-red-700 dark:text-red-300">
                           {g.fuente} · {g.numero_documento}
                         </span>
-                        <span className="font-bold text-red-200">{formatClp(g.monto_clp)}</span>
+                        <span className="font-bold text-red-800 dark:text-red-200">{formatClp(g.monto_clp)}</span>
                       </div>
-                      <p className="mt-1 text-zinc-300">{g.glosa}</p>
+                      <p className="mt-1 text-[var(--text-secondary)]">{g.glosa}</p>
                     </div>
                   ))}
                 </div>
               )}
             </div>
 
-            <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+            <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-400" />
-                <h3 className="text-sm font-semibold text-zinc-100">
+                <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   Proveedores ATE sin Declaración Ley 20.845 ({resumenCierre.proveedores_ate_pendientes_l20845.length})
                 </h3>
               </div>
               {resumenCierre.proveedores_ate_pendientes_l20845.length === 0 ? (
-                <p className="mt-3 flex items-center gap-2 text-xs text-emerald-300">
+                <p className="mt-3 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
                   <CheckCircle2 className="h-4 w-4" /> Todos los proveedores ATE cumplen declaración de no persona relacionada.
                 </p>
               ) : (
@@ -604,10 +604,10 @@ export function CierreAnualPME({
                   {resumenCierre.proveedores_ate_pendientes_l20845.map((a) => (
                     <div
                       key={a.rut_proveedor}
-                      className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs"
+                      className="rounded-lg border border-amber-200 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-500/5 p-3 text-xs"
                     >
-                      <div className="font-semibold text-amber-200">{a.razon_social}</div>
-                      <div className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                      <div className="font-semibold text-amber-900 dark:text-amber-200">{a.razon_social}</div>
+                      <div className="mt-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
                         RUT {a.rut_proveedor} · Registro ATE: {a.registro_ate_vigente ? 'Vigente' : 'Pendiente'} · Decl. Ley 20.845: Pendiente
                       </div>
                     </div>
@@ -624,14 +624,14 @@ export function CierreAnualPME({
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* Trayectoria DIA */}
-            <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-              <h3 className="text-sm font-semibold text-zinc-100">
+            <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Trayectoria DIA (Inicio → Intermedio → Cierre)
               </h3>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#232634] text-[11px] text-zinc-500">
+                    <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)]">
                       <th className="py-2 pr-3">Asignatura / Nivel</th>
                       <th className="py-2 pr-3 text-right">Inicio</th>
                       <th className="py-2 pr-3 text-right">Intermedio</th>
@@ -639,23 +639,23 @@ export function CierreAnualPME({
                       <th className="py-2 text-right">Var.</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1E212E]">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {resumenCierre.trayectoria_dia.map((t, i) => (
                       <tr key={i}>
                         <td className="py-2.5 pr-3">
-                          <div className="font-medium text-zinc-100">{t.asignatura}</div>
-                          <div className="text-[11px] text-zinc-500">{t.nivel}</div>
+                          <div className="font-medium text-[var(--text-primary)]">{t.asignatura}</div>
+                          <div className="text-[11px] text-[var(--text-secondary)]">{t.nivel}</div>
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-zinc-300">
+                        <td className="py-2.5 pr-3 text-right font-mono text-[var(--text-secondary)]">
                           {t.dia_inicio_pct !== null ? `${t.dia_inicio_pct}%` : '—'}
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-zinc-300">
+                        <td className="py-2.5 pr-3 text-right font-mono text-[var(--text-secondary)]">
                           {t.dia_intermedio_pct !== null ? `${t.dia_intermedio_pct}%` : '—'}
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono font-semibold text-emerald-300">
+                        <td className="py-2.5 pr-3 text-right font-mono font-semibold text-emerald-700 dark:text-emerald-300">
                           {t.dia_cierre_pct !== null ? `${t.dia_cierre_pct}%` : '—'}
                         </td>
-                        <td className="py-2.5 text-right font-mono text-[#d3aef0]">
+                        <td className="py-2.5 text-right font-mono text-[var(--accent-text)]">
                           {t.variacion_pts !== null
                             ? `${t.variacion_pts >= 0 ? '+' : ''}${t.variacion_pts} pts`
                             : '—'}
@@ -668,14 +668,14 @@ export function CierreAnualPME({
             </div>
 
             {/* Eficiencia Interna SIGE */}
-            <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-              <h3 className="text-sm font-semibold text-zinc-100">
+            <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Eficiencia Interna SIGE (Asistencia, Retención y Aprobación)
               </h3>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#232634] text-[11px] text-zinc-500">
+                    <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)]">
                       <th className="py-2 pr-3">Período</th>
                       <th className="py-2 pr-3 text-right">Asist.</th>
                       <th className="py-2 pr-3 text-right">Inasist. Grave</th>
@@ -683,20 +683,20 @@ export function CierreAnualPME({
                       <th className="py-2 text-right">Retiros</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1E212E]">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {resumenCierre.eficiencia_interna.map((e, i) => (
                       <tr key={i}>
-                        <td className="py-2.5 pr-3 font-medium text-zinc-100">{e.periodo}</td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-emerald-300">
+                        <td className="py-2.5 pr-3 font-medium text-[var(--text-primary)]">{e.periodo}</td>
+                        <td className="py-2.5 pr-3 text-right font-mono text-emerald-700 dark:text-emerald-300">
                           {e.asistencia_promedio_pct}%
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-amber-300">
+                        <td className="py-2.5 pr-3 text-right font-mono text-amber-700 dark:text-amber-300">
                           {e.inasistencia_grave_pct}%
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-zinc-200">
+                        <td className="py-2.5 pr-3 text-right font-mono text-[var(--text-primary)]">
                           {e.aprobacion_pct}%
                         </td>
-                        <td className="py-2.5 text-right font-mono text-zinc-400">{e.retiros}</td>
+                        <td className="py-2.5 text-right font-mono text-[var(--text-secondary)]">{e.retiros}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -706,17 +706,17 @@ export function CierreAnualPME({
           </div>
 
           {/* Panel Rápido de Carga de Evidencias N1 / N2 / N3 */}
-          <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-            <h3 className="text-sm font-semibold text-zinc-100">
+          <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               Cargar y Validar Evidencia PME (Recalcula Índice de Concreción Real)
             </h3>
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 text-xs">
               <div>
-                <label className="text-zinc-400">Acción PME</label>
+                <label className="text-[var(--text-secondary)]">Acción PME</label>
                 <select
                   value={evAccionId}
                   onChange={(e) => setEvAccionId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-2 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-primary)]"
                 >
                   {contexto.acciones_pme.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -726,20 +726,20 @@ export function CierreAnualPME({
                 </select>
               </div>
               <div>
-                <label className="text-zinc-400">Título del Verificador</label>
+                <label className="text-[var(--text-secondary)]">Título del Verificador</label>
                 <input
                   value={evTitulo}
                   onChange={(e) => setEvTitulo(e.target.value)}
                   placeholder="Ej. Comparativo DIA Intermedio-Cierre"
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-2 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="text-zinc-400">Nivel de Calidad</label>
+                <label className="text-[var(--text-secondary)]">Nivel de Calidad</label>
                 <select
                   value={evNivel}
                   onChange={(e) => setEvNivel(Number(e.target.value) as 1 | 2 | 3)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-2 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-primary)]"
                 >
                   <option value={3}>Nivel 3 · Impacto (×1.00)</option>
                   <option value={2}>Nivel 2 · Implementación (×0.85)</option>
@@ -747,15 +747,15 @@ export function CierreAnualPME({
                 </select>
               </div>
               <div>
-                <label className="text-zinc-400">Archivo (SHA-256) o Enlace</label>
+                <label className="text-[var(--text-secondary)]">Archivo (SHA-256) o Enlace</label>
                 <div className="mt-1 flex gap-1.5">
                   <input
                     value={evUrl}
                     onChange={(e) => setEvUrl(e.target.value)}
                     placeholder="URL o selecciona archivo"
-                    className="w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-2.5 py-2 text-zinc-100"
+                    className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 text-[var(--text-primary)]"
                   />
-                  <label className="inline-flex cursor-pointer items-center rounded-lg border border-[#2C3042] bg-[#0F1117] px-2.5 text-zinc-300 hover:border-[#b57edc]">
+                  <label className="inline-flex cursor-pointer items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-2.5 text-[var(--text-secondary)] hover:border-[var(--accent)]">
                     <FileUp className="h-4 w-4" />
                     <input
                       type="file"
@@ -775,27 +775,27 @@ export function CierreAnualPME({
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-3 text-[11px] text-zinc-500">
+              <div className="flex items-center gap-3 text-[11px] text-[var(--text-secondary)]">
                 <input
                   value={evTipo}
                   onChange={(e) => setEvTipo(e.target.value)}
-                  className="rounded border border-[#262938] bg-[#0A0A0C] px-2.5 py-1 text-zinc-300"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[var(--text-secondary)]"
                   placeholder="Tipo verificador"
                 />
-                {evHash && <span className="font-mono text-emerald-300">SHA-256: {evHash.slice(0, 14)}…</span>}
+                {evHash && <span className="font-mono text-emerald-700 dark:text-emerald-300">SHA-256: {evHash.slice(0, 14)}…</span>}
               </div>
               <button
                 type="button"
                 disabled={guardandoEv || evTitulo.trim().length < 4}
                 onClick={() => void guardarEvidencia()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-4 py-2 text-xs font-semibold text-[#0A0A0C] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)] disabled:opacity-40"
               >
                 {guardandoEv && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Registrar Evidencia y Recalcular
               </button>
             </div>
             {mensajeEv && (
-              <p className="mt-2.5 text-xs text-emerald-300">{mensajeEv}</p>
+              <p className="mt-2.5 text-xs text-emerald-700 dark:text-emerald-300">{mensajeEv}</p>
             )}
           </div>
         </div>
@@ -804,18 +804,18 @@ export function CierreAnualPME({
       {/* SUB-TAB 4: DOSSIER DE CIERRE Y CUENTA PÚBLICA (IA) */}
       {subTab === 'dossier' && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-[#b57edc]/35 bg-gradient-to-r from-[#b57edc]/15 via-[#14161D] to-[#14161D] p-5">
+          <div className="rounded-xl border radar-card border-[var(--accent-border)] bg-gradient-to-r from-[var(--accent-soft)] via-[var(--bg-surface)] to-[var(--bg-surface)] p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-semibold text-zinc-100">
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                     Generador IA de Balance Anual PME y Borrador de Cuenta Pública
                   </h3>
-                  <span className="rounded-full border border-[#b57edc]/40 bg-[#b57edc]/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#e2c6f7]">
+                  <span className="rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]">
                     Motor IA: {motorIaInfo?.modelo ?? 'Sin configurar'}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-zinc-300">
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
                   Envía únicamente indicadores agregados determinísticos (cero datos personales) al motor IA activo para redactar el dossier traspasable a la Plataforma MINEDUC.
                 </p>
               </div>
@@ -823,7 +823,7 @@ export function CierreAnualPME({
                 type="button"
                 disabled={generandoIa}
                 onClick={() => void generarBalanceConIa()}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#b57edc] px-4 py-2.5 text-xs font-semibold text-[#0A0A0C] hover:bg-[#c695e9] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-on)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
               >
                 {generandoIa ? (
                   <>
@@ -840,7 +840,7 @@ export function CierreAnualPME({
             </div>
 
             {errorIa && (
-              <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
                 {errorIa}
               </div>
             )}
@@ -849,8 +849,8 @@ export function CierreAnualPME({
           {sintesisIa && (
             <div className="space-y-4">
               {/* Borrador Cuenta Pública Editable */}
-              <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-                <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+              <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+                <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
                   Borrador de Cuenta Pública Anual (Editable y listo para copiar)
                 </h3>
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -862,19 +862,19 @@ export function CierreAnualPME({
                       ['desafios_anio_siguiente', 'Desafíos Año Siguiente'],
                     ] as const
                   ).map(([campo, titulo]) => (
-                    <div key={campo} className="rounded-lg border border-[#232634] bg-[#0F1117] p-3.5">
+                    <div key={campo} className="rounded-lg border radar-surface-2 border-[var(--border-subtle)] p-3.5">
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#d3aef0]">{titulo}</span>
+                        <span className="text-xs font-semibold text-[var(--accent-text)]">{titulo}</span>
                         <button
                           type="button"
                           onClick={() =>
                             void copiarTexto(campo, sintesisIa.borrador_cuenta_publica[campo])
                           }
-                          className="inline-flex items-center gap-1 rounded border border-[#2C3042] px-2 py-0.5 text-[10px] text-zinc-300"
+                          className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
                         >
                           {copiadoKey === campo ? (
                             <>
-                              <Check className="h-3 w-3 text-emerald-400" /> Copiado
+                              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> Copiado
                             </>
                           ) : (
                             <>
@@ -895,7 +895,7 @@ export function CierreAnualPME({
                             },
                           })
                         }
-                        className="w-full rounded border border-[#262938] bg-[#0A0A0C] p-2.5 text-xs leading-relaxed text-zinc-200 focus:border-[#b57edc] focus:outline-none"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-2.5 text-xs leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
                   ))}
@@ -903,25 +903,25 @@ export function CierreAnualPME({
               </div>
 
               {/* Balance por Dimensión PME */}
-              <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-                <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+              <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+                <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
                   Balance Ejecutivo por Dimensión PME
                 </h3>
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {sintesisIa.balance_dimensiones.map((b) => (
-                    <div key={b.dimension} className="rounded-lg border border-[#232634] bg-[#0F1117] p-4 text-xs">
+                    <div key={b.dimension} className="rounded-lg border radar-surface-2 border-[var(--border-subtle)] p-4 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-zinc-100">
+                        <span className="font-semibold text-[var(--text-primary)]">
                           {ETIQUETAS_DIMENSION_PME[b.dimension]}
                         </span>
-                        <span className="rounded bg-[#b57edc]/15 px-2 py-0.5 font-mono text-[10px] text-[#d3aef0]">
+                        <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--accent-text)]">
                           {b.nivel_concrecion_evaluado}
                         </span>
                       </div>
-                      <p className="mt-2 text-emerald-300/90">
+                      <p className="mt-2 text-emerald-700 dark:text-emerald-300/90">
                         <strong>Logros (N2/N3):</strong> {b.logros_sustentados_n2_n3}
                       </p>
-                      <p className="mt-1.5 text-amber-300/90">
+                      <p className="mt-1.5 text-amber-800 dark:text-amber-300/90">
                         <strong>Nudos críticos:</strong> {b.nudos_criticos_reales}
                       </p>
                     </div>
@@ -930,25 +930,25 @@ export function CierreAnualPME({
               </div>
 
               {/* Borrador Evaluación Anual Plataforma MINEDUC */}
-              <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-                <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+              <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+                <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
                   Justificación Técnica Traspasable a Plataforma PME MINEDUC
                 </h3>
                 <div className="space-y-2.5">
                   {sintesisIa.borrador_evaluacion_anual_mineduc.map((a) => (
                     <div
                       key={a.codigo_accion}
-                      className="rounded-lg border border-[#232634] bg-[#0F1117] p-3.5 text-xs"
+                      className="rounded-lg border radar-surface-2 border-[var(--border-subtle)] p-3.5 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <span className="font-mono font-semibold text-[#d3aef0]">
+                          <span className="font-mono font-semibold text-[var(--accent-text)]">
                             {a.codigo_accion}
                           </span>{' '}
-                          <span className="font-medium text-zinc-100">{a.nombre_accion}</span>
+                          <span className="font-medium text-[var(--text-primary)]">{a.nombre_accion}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
+                          <span className="rounded bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                             {a.decision_continuidad}
                           </span>
                           <button
@@ -956,10 +956,10 @@ export function CierreAnualPME({
                             onClick={() =>
                               void copiarTexto(a.codigo_accion, a.justificacion_tecnica_mineduc)
                             }
-                            className="inline-flex items-center gap-1 rounded border border-[#2C3042] px-2 py-0.5 text-[10px] text-zinc-300"
+                            className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
                           >
                             {copiadoKey === a.codigo_accion ? (
-                              <Check className="h-3 w-3 text-emerald-400" />
+                              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                             ) : (
                               <Copy className="h-3 w-3" />
                             )}
@@ -967,35 +967,35 @@ export function CierreAnualPME({
                           </button>
                         </div>
                       </div>
-                      <p className="mt-2 text-zinc-300">{a.justificacion_tecnica_mineduc}</p>
+                      <p className="mt-2 text-[var(--text-secondary)]">{a.justificacion_tecnica_mineduc}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Top 5 Prioridades Estratégicas */}
-              <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-                <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+              <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+                <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
                   Top 5 Prioridades Estratégicas para el Próximo Año Escolar
                 </h3>
                 <div className="space-y-2">
                   {sintesisIa.prioridades_estrategicas_proximo_anio.map((p) => (
                     <div
                       key={p.prioridad_num}
-                      className="flex items-start gap-3 rounded-lg border border-[#232634] bg-[#0F1117] p-3 text-xs"
+                      className="flex items-start gap-3 rounded-lg border radar-surface-2 border-[var(--border-subtle)] p-3 text-xs"
                     >
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#b57edc]/20 font-mono text-xs font-bold text-[#d3aef0]">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] font-mono text-xs font-bold text-[var(--accent-text)]">
                         {p.prioridad_num}
                       </span>
                       <div>
-                        <div className="font-semibold text-zinc-100">
+                        <div className="font-semibold text-[var(--text-primary)]">
                           {p.foco_estrategico}{' '}
-                          <span className="ml-1 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-normal text-zinc-300">
+                          <span className="ml-1 rounded bg-slate-200 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-normal text-[var(--text-secondary)]">
                             {CARGO_LABELS[p.cargo_responsable]}
                           </span>
                         </div>
-                        <p className="mt-0.5 text-zinc-300">{p.meta_sugerida}</p>
-                        <p className="mt-0.5 text-[11px] text-zinc-500">
+                        <p className="mt-0.5 text-[var(--text-secondary)]">{p.meta_sugerida}</p>
+                        <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                           Origen: {p.brecha_dia_o_sie_origen}
                         </p>
                       </div>

@@ -39,19 +39,23 @@ interface PmeYRelojesProps {
 const EVIDENCIA_BADGE: Record<0 | 1 | 2 | 3, { label: string; clase: string }> = {
   3: {
     label: 'N3 · Impacto (×1.00)',
-    clase: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    clase:
+      'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/35',
   },
   2: {
     label: 'N2 · Implementación (×0.85)',
-    clase: 'bg-purple-500/15 text-purple-200 border-[#b57edc]/40',
+    clase:
+      'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-500/15 dark:text-purple-200 dark:border-[var(--accent-border)]',
   },
   1: {
     label: 'N1 · Papel/Trámite (×0.55)',
-    clase: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+    clase:
+      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/35',
   },
   0: {
     label: 'N0 · Sin Evidencia (×0.25)',
-    clase: 'bg-red-500/15 text-red-300 border-red-500/35',
+    clase:
+      'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/35',
   },
 };
 
@@ -209,15 +213,15 @@ export function PmeYRelojes({
   return (
     <div className="space-y-6">
       {/* 1. Tabla de Acciones PME con Nivel MINEDUC y Semáforo de Evidencia */}
-      <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+      <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <FileCheck2 className="h-5 w-5 text-[#b57edc]" />
+            <FileCheck2 className="h-5 w-5 text-[var(--accent)]" />
             <div>
-              <h2 className="text-base font-semibold text-zinc-100">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
                 Concreción Anual PME — Escala MINEDUC y Calidad de Evidencia
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Comparación entre ejecución financiera, nivel MINEDUC declarado y concreción real ponderada
               </p>
             </div>
@@ -225,7 +229,7 @@ export function PmeYRelojes({
 
           <div className="flex flex-wrap items-center gap-2">
             {contexto.movimientos_sie_sin_accion_pme_count > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 dark:border-red-500/35 dark:bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300">
                 <AlertCircle className="h-3.5 w-3.5" />
                 {contexto.movimientos_sie_sin_accion_pme_count} egreso(s) sin acción PME ({formatClp(contexto.movimientos_sie_sin_accion_pme_clp)})
               </span>
@@ -236,7 +240,7 @@ export function PmeYRelojes({
                 setErrorForm(null);
                 setModalAccion(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-3 py-1.5 text-xs font-semibold text-[#0A0A0C] transition hover:bg-[#c695e9]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-on)] transition hover:bg-[var(--accent-hover)]"
             >
               <Plus className="h-3.5 w-3.5" />
               Nueva Acción PME
@@ -247,7 +251,7 @@ export function PmeYRelojes({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[920px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#232634] text-[11px] uppercase tracking-wider text-zinc-500">
+              <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
                 <th className="py-3 pr-4">Acción PME / EID</th>
                 <th className="py-3 pr-4">Fuente / Cargo</th>
                 <th className="py-3 pr-4">Financiero</th>
@@ -256,10 +260,10 @@ export function PmeYRelojes({
                 <th className="py-3 text-right">Concreción Real</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E212E]">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {contexto.acciones_pme.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-zinc-500">
+                  <td colSpan={6} className="py-6 text-center text-[var(--text-secondary)]">
                     Sin acciones PME registradas todavía. Haz clic en "+ Nueva Acción PME" para crear la primera.
                   </td>
                 </tr>
@@ -278,37 +282,37 @@ export function PmeYRelojes({
                       : 0;
 
                   return (
-                    <tr key={accion.id} className="align-top hover:bg-[#191C26]/70">
+                    <tr key={accion.id} className="align-top hover:bg-[var(--bg-surface-2)]/70">
                       <td className="py-3.5 pr-4">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] font-semibold text-[#d3aef0]">
+                          <span className="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
                             {accion.codigo_accion}
                           </span>
-                          <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                          <span className="rounded bg-slate-200 dark:bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
                             {accion.codigo_eid}
                           </span>
                         </div>
-                        <div className="mt-1 font-medium text-zinc-100">{accion.nombre}</div>
-                        <div className="mt-0.5 text-[11px] text-zinc-500">
+                        <div className="mt-1 font-medium text-[var(--text-primary)]">{accion.nombre}</div>
+                        <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                           {ETIQUETAS_DIMENSION_PME[accion.dimension]} · {accion.subdimension}
                         </div>
                       </td>
 
                       <td className="py-3.5 pr-4 whitespace-nowrap">
-                        <span className="inline-block rounded bg-[#b57edc]/15 px-2 py-0.5 font-mono text-[11px] text-[#d3aef0]">
+                        <span className="inline-block rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent-text)]">
                           {accion.fuente_financiamiento}
                         </span>
-                        <div className="mt-1 text-[11px] text-zinc-400">
+                        <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
                           {CARGO_LABELS[accion.cargo_responsable]}
                         </div>
                       </td>
 
                       <td className="py-3.5 pr-4 whitespace-nowrap">
-                        <div className="font-mono font-semibold text-zinc-200">{pctFin}%</div>
-                        <div className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                        <div className="font-mono font-semibold text-[var(--text-primary)]">{pctFin}%</div>
+                        <div className="mt-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
                           {formatClp(accion.presupuesto_ejecutado_clp)}
                         </div>
-                        <div className="font-mono text-[10px] text-zinc-600">
+                        <div className="font-mono text-[10px] text-[var(--text-muted)]">
                           de {formatClp(accion.presupuesto_planificado_clp)}
                         </div>
                       </td>
@@ -317,7 +321,7 @@ export function PmeYRelojes({
                         <span className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${nivelInfo.clase}`}>
                           {nivelInfo.etiqueta} ({accion.avance_pedagogico_pct}%)
                         </span>
-                        <div className="mt-1 text-[10px] text-zinc-500">
+                        <div className="mt-1 text-[10px] text-[var(--text-secondary)]">
                           Tramo oficial {nivelInfo.rango}
                         </div>
                       </td>
@@ -326,7 +330,7 @@ export function PmeYRelojes({
                         <span className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${evInfo.clase}`}>
                           {evInfo.label}
                         </span>
-                        <div className="mt-1 max-w-xs text-[11px] text-zinc-400">
+                        <div className="mt-1 max-w-xs text-[11px] text-[var(--text-secondary)]">
                           {accion.evidencias_resumen}
                         </div>
                       </td>
@@ -335,10 +339,10 @@ export function PmeYRelojes({
                         <span
                           className={`font-mono text-base font-bold ${
                             concrecionReal >= 70
-                              ? 'text-emerald-300'
+                              ? 'text-emerald-700 dark:text-emerald-300'
                               : concrecionReal >= 45
-                                ? 'text-amber-300'
-                                : 'text-red-300'
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-red-700 dark:text-red-300'
                           }`}
                         >
                           {concrecionReal}%
@@ -354,22 +358,22 @@ export function PmeYRelojes({
       </div>
 
       {/* 2. Panel de Protocolos Activos Anonimizados con Relojes Legales Ley 21.809 */}
-      <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+      <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-amber-400" />
+            <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
             <div>
-              <h3 className="text-base font-semibold text-zinc-100">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Bitácora de Protocolos y Relojes Legales (Ley 21.809 / Circ. 482 & 586)
               </h3>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Privacidad por diseño (Ley 21.719): 100% anonimizado mediante códigos de expediente, sin nombres ni RUTs
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
               <ShieldCheck className="h-3.5 w-3.5" />
               Ley 21.719 Anonimizado
             </span>
@@ -379,7 +383,7 @@ export function PmeYRelojes({
                 setErrorForm(null);
                 setModalProto(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#b57edc]/50 bg-[#b57edc]/15 px-3 py-1.5 text-xs font-semibold text-[#e2c6f7] transition hover:bg-[#b57edc]/25"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-text)] transition hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />
               Activar Protocolo Anonimizado
@@ -389,7 +393,7 @@ export function PmeYRelojes({
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {contexto.protocolos_activos.length === 0 ? (
-            <div className="rounded-lg border border-[#232634] bg-[#0F1117] p-4 text-xs text-zinc-500 lg:col-span-2">
+            <div className="rounded-lg border radar-surface-2 border-[var(--border-subtle)] p-4 text-xs text-[var(--text-secondary)] lg:col-span-2">
               Sin protocolos activos registrados en este establecimiento.
             </div>
           ) : (
@@ -408,38 +412,38 @@ export function PmeYRelojes({
                   key={proto.id}
                   className={`rounded-xl border p-4 ${
                     enRiesgo
-                      ? 'border-red-500/35 bg-red-500/5'
-                      : 'border-[#232634] bg-[#0F1117]'
+                      ? 'border-red-200 bg-red-50/70 dark:border-red-500/35 dark:bg-red-500/5'
+                      : 'radar-surface-2 border-[var(--border-subtle)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-[#b57edc]/20 px-2 py-0.5 font-mono text-xs font-bold text-[#d3aef0]">
+                      <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--accent-text)]">
                         {proto.codigo_caso_anonimo}
                       </span>
-                      <span className="text-xs font-medium text-zinc-300">
+                      <span className="text-xs font-medium text-[var(--text-secondary)]">
                         {proto.tipo_protocolo.replace(/_/g, ' ')}
                       </span>
                     </div>
                     <span
                       className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
                         enRiesgo
-                          ? 'bg-red-500/20 text-red-300'
-                          : 'bg-emerald-500/15 text-emerald-300'
+                          ? 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300'
+                          : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
                       }`}
                     >
                       {enRiesgo ? 'Reloj Vencido / Alerta' : proto.estado}
                     </span>
                   </div>
 
-                  <p className="mt-2 text-xs text-zinc-300">{proto.resumen_anonimo}</p>
+                  <p className="mt-2 text-xs text-[var(--text-secondary)]">{proto.resumen_anonimo}</p>
 
                   <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="rounded-lg border border-[#232634] bg-[#14161D] p-2.5">
-                      <div className="text-zinc-500">Medida Protección Día 1</div>
+                    <div className="rounded-lg border radar-card border-[var(--border-subtle)] p-2.5">
+                      <div className="text-[var(--text-secondary)]">Medida Protección Día 1</div>
                       <div
                         className={`mt-0.5 flex items-center gap-1 font-semibold ${
-                          proto.medida_proteccion_dia_1 ? 'text-emerald-300' : 'text-red-300'
+                          proto.medida_proteccion_dia_1 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'
                         }`}
                       >
                         {proto.medida_proteccion_dia_1 ? (
@@ -454,25 +458,25 @@ export function PmeYRelojes({
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-[#232634] bg-[#14161D] p-2.5">
-                      <div className="text-zinc-500">Plazo Investigación (Máx. 2m)</div>
+                    <div className="rounded-lg border radar-card border-[var(--border-subtle)] p-2.5">
+                      <div className="text-[var(--text-secondary)]">Plazo Investigación (Máx. 2m)</div>
                       <div
                         className={`mt-0.5 font-mono font-semibold ${
-                          invExcedida ? 'text-red-300' : 'text-zinc-200'
+                          invExcedida ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-primary)]'
                         }`}
                       >
                         {proto.dias_transcurridos_investigacion} / 60 días{' '}
-                        <span className="font-sans text-[10px] font-normal text-zinc-400">
+                        <span className="font-sans text-[10px] font-normal text-[var(--text-secondary)]">
                           ({invExcedida ? `excedido +${Math.abs(diasRestantesInv)}d` : `quedan ${diasRestantesInv}d`})
                         </span>
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-[#232634] bg-[#14161D] p-2.5">
-                      <div className="text-zinc-500">Suspensión Cautelar (Máx. 15d)</div>
+                    <div className="rounded-lg border radar-card border-[var(--border-subtle)] p-2.5">
+                      <div className="text-[var(--text-secondary)]">Suspensión Cautelar (Máx. 15d)</div>
                       <div
                         className={`mt-0.5 font-mono font-semibold ${
-                          suspExcedida ? 'text-red-300' : 'text-zinc-200'
+                          suspExcedida ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-primary)]'
                         }`}
                       >
                         {proto.tiene_suspension_cautelar
@@ -481,11 +485,11 @@ export function PmeYRelojes({
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-[#232634] bg-[#14161D] p-2.5">
-                      <div className="text-zinc-500">Monitoreo Pedagógico</div>
+                    <div className="rounded-lg border radar-card border-[var(--border-subtle)] p-2.5">
+                      <div className="text-[var(--text-secondary)]">Monitoreo Pedagógico</div>
                       <div
                         className={`mt-0.5 font-semibold ${
-                          faltaMonitoreo ? 'text-red-300' : 'text-emerald-300'
+                          faltaMonitoreo ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300'
                         }`}
                       >
                         {!proto.tiene_suspension_cautelar
@@ -505,14 +509,14 @@ export function PmeYRelojes({
 
       {/* 3. Control de Cupos PIE y FUDEI (Decreto 170) — Solo visible si tiene_pie === true */}
       {contexto.perfil.tiene_pie && (
-        <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+        <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
           <div className="mb-4 flex items-center gap-2">
-            <Users className="h-5 w-5 text-[#b57edc]" />
+            <Users className="h-5 w-5 text-[var(--accent)]" />
             <div>
-              <h3 className="text-base font-semibold text-zinc-100">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Control de Cupos PIE y Vigencia FUDEI (Decreto Supremo N° 170)
               </h3>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Tope legal por curso: máximo 2 NEEP y 5 NEET (salvo resolución excepcional SECREDUC)
               </p>
             </div>
@@ -521,7 +525,7 @@ export function PmeYRelojes({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#232634] text-[11px] uppercase tracking-wider text-zinc-500">
+                <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
                   <th className="py-3 pr-4">Curso</th>
                   <th className="py-3 pr-4">NEEP (Máx. 2)</th>
                   <th className="py-3 pr-4">NEET (Máx. 5)</th>
@@ -530,7 +534,7 @@ export function PmeYRelojes({
                   <th className="py-3 text-right">Estado D.170</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E212E]">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {contexto.cursos_pie.map((curso) => {
                   const sobrecupoNeep =
                     curso.cantidad_neep > 2 && !curso.resolucion_excepcional_secreduc;
@@ -540,41 +544,41 @@ export function PmeYRelojes({
                   const irregular = sobrecupoNeep || sobrecupoNeet || alertaFudei;
 
                   return (
-                    <tr key={curso.id} className="hover:bg-[#191C26]/70">
+                    <tr key={curso.id} className="hover:bg-[var(--bg-surface-2)]/70">
                       <td className="py-3 pr-4">
-                        <span className="font-mono font-semibold text-zinc-100">
+                        <span className="font-mono font-semibold text-[var(--text-primary)]">
                           {curso.curso_codigo}
                         </span>
-                        <span className="ml-2 text-[11px] text-zinc-500">
+                        <span className="ml-2 text-[11px] text-[var(--text-secondary)]">
                           {curso.nivel_educativo}
                         </span>
                       </td>
                       <td className="py-3 pr-4 font-mono">
-                        <span className={sobrecupoNeep ? 'font-bold text-red-300' : 'text-zinc-200'}>
+                        <span className={sobrecupoNeep ? 'font-bold text-red-700 dark:text-red-300' : 'text-[var(--text-primary)]'}>
                           {curso.cantidad_neep} / 2
                         </span>
                       </td>
                       <td className="py-3 pr-4 font-mono">
-                        <span className={sobrecupoNeet ? 'font-bold text-red-300' : 'text-zinc-200'}>
+                        <span className={sobrecupoNeet ? 'font-bold text-red-700 dark:text-red-300' : 'text-[var(--text-primary)]'}>
                           {curso.cantidad_neet} / 5
                         </span>
                       </td>
                       <td className="py-3 pr-4 font-mono">
-                        <span className="text-emerald-300">{curso.fudei_al_dia} al día</span>
-                        <span className="mx-1.5 text-zinc-600">/</span>
-                        <span className={alertaFudei ? 'font-bold text-red-300' : 'text-zinc-400'}>
+                        <span className="text-emerald-700 dark:text-emerald-300">{curso.fudei_al_dia} al día</span>
+                        <span className="mx-1.5 text-[var(--text-muted)]">/</span>
+                        <span className={alertaFudei ? 'font-bold text-red-700 dark:text-red-300' : 'text-[var(--text-secondary)]'}>
                           {curso.fudei_vencidos} vencidos
                         </span>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-zinc-300">
+                      <td className="py-3 pr-4 font-mono text-[var(--text-secondary)]">
                         {curso.horas_apoyo_aula_semanales} hrs/sem
                       </td>
                       <td className="py-3 text-right">
                         <span
                           className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${
                             irregular
-                              ? 'border-red-500/35 bg-red-500/15 text-red-300'
-                              : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                              ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
                           }`}
                         >
                           {irregular ? 'Irregularidad D.170' : 'Conforme D.170'}
@@ -591,29 +595,29 @@ export function PmeYRelojes({
 
       {/* Modal: + Nueva Acción PME */}
       {modalAccion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg rounded-xl border border-[#2C3042] bg-[#14161D] p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#232634] pb-3">
-              <h3 className="text-sm font-semibold text-zinc-100">Nueva Acción PME</h3>
-              <button type="button" onClick={() => setModalAccion(false)} className="text-zinc-400">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+          <div className="w-full max-w-lg rounded-xl border radar-card border-[var(--border-strong)] p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">Nueva Acción PME</h3>
+              <button type="button" onClick={() => setModalAccion(false)} className="text-[var(--text-secondary)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
               <div>
-                <label className="text-zinc-400">Código Acción</label>
+                <label className="text-[var(--text-secondary)]">Código Acción</label>
                 <input
                   value={accCodigo}
                   onChange={(e) => setAccCodigo(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="text-zinc-400">Dimensión PME</label>
+                <label className="text-[var(--text-secondary)]">Dimensión PME</label>
                 <select
                   value={accDimension}
                   onChange={(e) => setAccDimension(e.target.value as DimensionPme)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 >
                   <option value="GESTION_PEDAGOGICA">Gestión Pedagógica</option>
                   <option value="LIDERAZGO">Liderazgo</option>
@@ -622,19 +626,19 @@ export function PmeYRelojes({
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="text-zinc-400">Nombre de la Acción</label>
+                <label className="text-[var(--text-secondary)]">Nombre de la Acción</label>
                 <input
                   value={accNombre}
                   onChange={(e) => setAccNombre(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="text-zinc-400">Fuente</label>
+                <label className="text-[var(--text-secondary)]">Fuente</label>
                 <select
                   value={accFuente}
                   onChange={(e) => setAccFuente(e.target.value as FuenteFinanciamiento)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 >
                   <option value="SEP">SEP</option>
                   <option value="PIE">PIE</option>
@@ -643,11 +647,11 @@ export function PmeYRelojes({
                 </select>
               </div>
               <div>
-                <label className="text-zinc-400">Cargo Responsable</label>
+                <label className="text-[var(--text-secondary)]">Cargo Responsable</label>
                 <select
                   value={accCargo}
                   onChange={(e) => setAccCargo(e.target.value as CargoResponsable)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 >
                   {(['DIRECCION', 'UTP', 'INSPECTORIA', 'CONVIVENCIA', 'PIE', 'FINANZAS'] as CargoResponsable[]).map(
                     (c) => (
@@ -659,40 +663,40 @@ export function PmeYRelojes({
                 </select>
               </div>
               <div>
-                <label className="text-zinc-400">Presupuesto Planificado (CLP)</label>
+                <label className="text-[var(--text-secondary)]">Presupuesto Planificado (CLP)</label>
                 <input
                   type="number"
                   value={accPlan}
                   onChange={(e) => setAccPlan(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="text-zinc-400">Presupuesto Ejecutado (CLP)</label>
+                <label className="text-[var(--text-secondary)]">Presupuesto Ejecutado (CLP)</label>
                 <input
                   type="number"
                   value={accEjec}
                   onChange={(e) => setAccEjec(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="text-zinc-400">Avance Pedagógico (%)</label>
+                <label className="text-[var(--text-secondary)]">Avance Pedagógico (%)</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={accAvance}
                   onChange={(e) => setAccAvance(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="text-zinc-400">Nivel Evidencia</label>
+                <label className="text-[var(--text-secondary)]">Nivel Evidencia</label>
                 <select
                   value={accEvNivel}
                   onChange={(e) => setAccEvNivel(Number(e.target.value) as 0 | 1 | 2 | 3)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 >
                   <option value={3}>Nivel 3 · Impacto (×1.00)</option>
                   <option value={2}>Nivel 2 · Implementación (×0.85)</option>
@@ -702,7 +706,7 @@ export function PmeYRelojes({
               </div>
             </div>
             {errorForm && (
-              <div className="mt-3 rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 text-xs text-red-300">
+              <div className="mt-3 rounded-lg border border-red-200 bg-red-50 dark:border-red-500/35 dark:bg-red-500/10 p-2.5 text-xs text-red-700 dark:text-red-300">
                 {errorForm}
               </div>
             )}
@@ -710,7 +714,7 @@ export function PmeYRelojes({
               <button
                 type="button"
                 onClick={() => setModalAccion(false)}
-                className="rounded-lg border border-[#262938] px-3.5 py-2 text-xs text-zinc-300"
+                className="rounded-lg border border-[var(--border-strong)] px-3.5 py-2 text-xs text-[var(--text-secondary)]"
               >
                 Cancelar
               </button>
@@ -718,7 +722,7 @@ export function PmeYRelojes({
                 type="button"
                 disabled={guardando}
                 onClick={() => void guardarAccionPme()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-4 py-2 text-xs font-semibold text-[#0A0A0C]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)]"
               >
                 {guardando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {esColegioRealD1 ? 'Guardar en D1' : 'Agregar a Simulación'}
@@ -730,34 +734,34 @@ export function PmeYRelojes({
 
       {/* Modal: + Activar Protocolo Anonimizado */}
       {modalProto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg rounded-xl border border-[#2C3042] bg-[#14161D] p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#232634] pb-3">
-              <h3 className="text-sm font-semibold text-zinc-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+          <div className="w-full max-w-lg rounded-xl border radar-card border-[var(--border-strong)] p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Activar Protocolo Anonimizado (Ley 21.719 / 21.809)
               </h3>
-              <button type="button" onClick={() => setModalProto(false)} className="text-zinc-400">
+              <button type="button" onClick={() => setModalProto(false)} className="text-[var(--text-secondary)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
               <div>
-                <label className="text-zinc-400">Código Anónimo (Sin nombre/RUT)</label>
+                <label className="text-[var(--text-secondary)]">Código Anónimo (Sin nombre/RUT)</label>
                 <input
                   value={protoCodigo}
                   onChange={(e) => setProtoCodigo(e.target.value)}
                   placeholder="CONV-2026-099"
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="text-zinc-400">Tipo de Protocolo</label>
+                <label className="text-[var(--text-secondary)]">Tipo de Protocolo</label>
                 <select
                   value={protoTipo}
                   onChange={(e) =>
                     setProtoTipo(e.target.value as ProtocoloReloj['tipo_protocolo'])
                   }
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 >
                   <option value="DESREGULACION_EMOCIONAL_DEC">DEC (Circular 586)</option>
                   <option value="MALTRATO_ACOSO_ESCOLAR">Maltrato / Acoso Escolar</option>
@@ -768,21 +772,21 @@ export function PmeYRelojes({
                 </select>
               </div>
               <div className="sm:col-span-2 flex flex-wrap gap-4 pt-1">
-                <label className="flex items-center gap-2 text-zinc-200">
+                <label className="flex items-center gap-2 text-[var(--text-primary)]">
                   <input
                     type="checkbox"
                     checked={protoDia1}
                     onChange={(e) => setProtoDia1(e.target.checked)}
-                    className="accent-[#b57edc]"
+                    className="accent-[var(--accent)]"
                   />
                   Medida de protección Día 1
                 </label>
-                <label className="flex items-center gap-2 text-zinc-200">
+                <label className="flex items-center gap-2 text-[var(--text-primary)]">
                   <input
                     type="checkbox"
                     checked={protoSusp}
                     onChange={(e) => setProtoSusp(e.target.checked)}
-                    className="accent-[#b57edc]"
+                    className="accent-[var(--accent)]"
                   />
                   Con suspensión cautelar
                 </label>
@@ -790,21 +794,21 @@ export function PmeYRelojes({
               {protoSusp && (
                 <>
                   <div>
-                    <label className="text-zinc-400">Días hábiles suspensión (Máx. 15)</label>
+                    <label className="text-[var(--text-secondary)]">Días hábiles suspensión (Máx. 15)</label>
                     <input
                       type="number"
                       value={protoDiasSusp}
                       onChange={(e) => setProtoDiasSusp(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 font-mono text-zinc-100"
+                      className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[var(--text-primary)]"
                     />
                   </div>
                   <div className="flex items-end pb-1.5">
-                    <label className="flex items-center gap-2 text-zinc-200">
+                    <label className="flex items-center gap-2 text-[var(--text-primary)]">
                       <input
                         type="checkbox"
                         checked={protoMonitoreo}
                         onChange={(e) => setProtoMonitoreo(e.target.checked)}
-                        className="accent-[#b57edc]"
+                        className="accent-[var(--accent)]"
                       />
                       Monitoreo pedagógico activo
                     </label>
@@ -812,17 +816,17 @@ export function PmeYRelojes({
                 </>
               )}
               <div className="sm:col-span-2">
-                <label className="text-zinc-400">Resumen Anonimizado</label>
+                <label className="text-[var(--text-secondary)]">Resumen Anonimizado</label>
                 <textarea
                   rows={2}
                   value={protoResumen}
                   onChange={(e) => setProtoResumen(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#262938] bg-[#0A0A0C] px-3 py-1.5 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[var(--text-primary)]"
                 />
               </div>
             </div>
             {errorForm && (
-              <div className="mt-3 rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 text-xs text-red-300">
+              <div className="mt-3 rounded-lg border border-red-200 bg-red-50 dark:border-red-500/35 dark:bg-red-500/10 p-2.5 text-xs text-red-700 dark:text-red-300">
                 {errorForm}
               </div>
             )}
@@ -830,7 +834,7 @@ export function PmeYRelojes({
               <button
                 type="button"
                 onClick={() => setModalProto(false)}
-                className="rounded-lg border border-[#262938] px-3.5 py-2 text-xs text-zinc-300"
+                className="rounded-lg border border-[var(--border-strong)] px-3.5 py-2 text-xs text-[var(--text-secondary)]"
               >
                 Cancelar
               </button>
@@ -838,7 +842,7 @@ export function PmeYRelojes({
                 type="button"
                 disabled={guardando}
                 onClick={() => void guardarProtocolo()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#b57edc] px-4 py-2 text-xs font-semibold text-[#0A0A0C]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)]"
               >
                 {guardando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {esColegioRealD1 ? 'Registrar en D1' : 'Activar en Simulación'}

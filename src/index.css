@@ -1,41 +1,105 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =============================================================================
+ * TOKENS SEMÁNTICOS DE TEMA — MODO CLARO EJECUTIVO (:root) Y MODO OSCURO (.dark)
+ * ============================================================================= */
+
+:root {
+  color-scheme: light;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --bg-canvas: #F6F7FB;
+  --bg-surface: #FFFFFF;
+  --bg-surface-2: #F1F5F9;
+  --bg-hover: #E2E8F0;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --accent: #6D28D9;
+  --accent-hover: #5B21B6;
+  --accent-on: #FFFFFF;
+  --accent-soft: rgba(109, 40, 217, 0.10);
+  --accent-border: rgba(109, 40, 217, 0.30);
+  --accent-text: #5B21B6;
+  --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --header-bg: rgba(246, 247, 251, 0.92);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg-canvas: #0A0A0E;
+  --bg-surface: #14151D;
+  --bg-surface-2: #1C1E29;
+  --bg-hover: #242736;
+  --border-subtle: #262836;
+  --border-strong: #35384B;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #94A3B8;
+  --accent: #B57EDC;
+  --accent-hover: #C695E9;
+  --accent-on: #0A0A0E;
+  --accent-soft: rgba(181, 126, 220, 0.16);
+  --accent-border: rgba(181, 126, 220, 0.38);
+  --accent-text: #D8B4FE;
+  --card-shadow: none;
+  --header-bg: rgba(10, 10, 14, 0.90);
+}
 
 @layer base {
-  :root {
-    color-scheme: dark;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  }
-
   body {
-    background-color: #0A0A0C;
-    color: #F4F4F6;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     margin: 0;
   }
 
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+
+  select,
+  option,
+  input,
+  textarea {
+    color-scheme: inherit;
+  }
 }
 
-/* Scrollbars sobrios para tablas ejecutivas */
+.radar-card {
+  background-color: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--card-shadow);
+}
+
+.radar-surface-2 {
+  background-color: var(--bg-surface-2);
+  border-color: var(--border-subtle);
+}
+
+/* Scrollbars adaptados al tema activo */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0A0A0C;
+  background: var(--bg-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #272A36;
+  background: var(--border-strong);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3A3F52;
+  background: var(--text-muted);
 }
 
+/* Protección estricta de impresión PDF: siempre fondo blanco y texto oscuro */
 @media print {
   @page {
     size: A4;
@@ -54,10 +118,10 @@
 
   html,
   body {
+    color-scheme: light !important;
     background-color: #ffffff !important;
     color: #000000 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 }
-

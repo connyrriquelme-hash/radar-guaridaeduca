@@ -320,18 +320,18 @@ export function AuditoriaDocumentalIA({
   return (
     <div className="space-y-6">
       {/* Encabezado y Acciones Rápidas */}
-      <div className="rounded-xl border border-[#b57edc]/35 bg-gradient-to-r from-[#b57edc]/15 via-[#14161D] to-[#14161D] p-5">
+      <div className="rounded-xl border radar-card border-[var(--accent-border)] bg-gradient-to-r from-[var(--accent-soft)] via-[var(--bg-surface)] to-[var(--bg-surface)] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-[#b57edc]/20 p-2.5 text-[#d3aef0]">
+            <div className="rounded-lg bg-[var(--accent-soft)] p-2.5 text-[var(--accent-text)]">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-zinc-100">
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
                   Auditor Documental Cruzado con IA (Structured Outputs)
                 </h2>
-                <span className="rounded-full border border-[#b57edc]/40 bg-[#b57edc]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#e2c6f7]">
+                <span className="rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]">
                   Motor IA:{' '}
                   {motorIaInfo?.modelo
                     ? motorIaInfo.modelo
@@ -341,17 +341,17 @@ export function AuditoriaDocumentalIA({
                         ? 'Gemini'
                         : 'Sin configurar'}
                 </span>
-                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                   Ley 21.719 PII Scrubber Activo
                 </span>
                 {historialCount > 0 && (
-                  <span className="rounded-full border border-[#232634] bg-[#0F1117] px-2.5 py-0.5 text-[10px] text-zinc-400">
+                  <span className="rounded-full border radar-surface-2 border-[var(--border-subtle)] px-2.5 py-0.5 text-[10px] text-[var(--text-secondary)]">
                     {historialCount} auditoría(s) en D1
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-                Extrae PDFs página por página en tu navegador (<code className="text-[#d3aef0]">pdfjs-dist</code>), calcula SHA-256 y anonimiza RUTs, correos y teléfonos antes de auditar coherencia PEI · RICE · D.67 · PME.
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Extrae PDFs página por página en tu navegador (<code className="text-[var(--accent-text)]">pdfjs-dist</code>), calcula SHA-256 y anonimiza RUTs, correos y teléfonos antes de auditar coherencia PEI · RICE · D.67 · PME.
               </p>
             </div>
           </div>
@@ -360,7 +360,7 @@ export function AuditoriaDocumentalIA({
             <button
               type="button"
               onClick={() => void cargarSetDePrueba()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#b57edc]/50 bg-[#b57edc]/15 px-3 py-2 text-xs font-semibold text-[#e2c6f7] transition hover:bg-[#b57edc]/25"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent-text)] transition hover:opacity-90"
             >
               <FileWarning className="h-4 w-4" />
               Cargar set de documentos de prueba con fallas reales
@@ -368,9 +368,9 @@ export function AuditoriaDocumentalIA({
             <button
               type="button"
               onClick={onExportarPdf}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2C3042] bg-[#14161D] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-[#b57edc]/60"
+              className="inline-flex items-center gap-1.5 rounded-lg border radar-card border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
             >
-              <Printer className="h-4 w-4 text-[#b57edc]" />
+              <Printer className="h-4 w-4 text-[var(--accent)]" />
               Exportar Informe Ejecutivo (PDF)
             </button>
           </div>
@@ -378,18 +378,18 @@ export function AuditoriaDocumentalIA({
       </div>
 
       {/* Slots Drag-and-Drop de Carga */}
-      <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+      <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-zinc-100">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               1. Carga de Documentos Institucionales ({listaDocs.length}/4 cargados)
             </h3>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[var(--text-secondary)]">
               Arrastra archivos <code>.pdf</code>, <code>.txt</code> o <code>.md</code> o usa el set de prueba con fallas reales
             </p>
           </div>
           {totalPiiAnonimizado > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
               <ShieldCheck className="h-4 w-4" />
               {totalPiiAnonimizado} dato(s) personal(es) anonimizado(s) en cliente
             </span>
@@ -408,13 +408,13 @@ export function AuditoriaDocumentalIA({
                 onDrop={(e) => manejarDrop(e, slot.tipo)}
                 className={`flex flex-col justify-between rounded-xl border p-4 transition ${
                   cargado
-                    ? 'border-emerald-500/40 bg-emerald-500/5'
-                    : 'border-dashed border-[#34384E] bg-[#0F1117] hover:border-[#b57edc]/60'
+                    ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-500/40 dark:bg-emerald-500/5'
+                    : 'border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] hover:border-[var(--accent)]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="rounded bg-zinc-800 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#d3aef0]">
+                    <span className="rounded bg-slate-200 dark:bg-zinc-800 px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]">
                       {slot.tipo}
                     </span>
                     {cargado && (
@@ -427,41 +427,41 @@ export function AuditoriaDocumentalIA({
                             return copia;
                           })
                         }
-                        className="text-zinc-500 hover:text-red-400"
+                        className="text-[var(--text-secondary)] hover:text-red-600 dark:text-red-400"
                         title="Quitar documento"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>
-                  <h4 className="mt-2 text-sm font-medium text-zinc-100">{slot.titulo}</h4>
-                  <p className="mt-0.5 text-[11px] text-zinc-400">{slot.subtitulo}</p>
+                  <h4 className="mt-2 text-sm font-medium text-[var(--text-primary)]">{slot.titulo}</h4>
+                  <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{slot.subtitulo}</p>
                 </div>
 
                 {cargado ? (
                   <div className="mt-3 space-y-1.5 border-t border-emerald-500/20 pt-3 text-[11px]">
-                    <div className="flex items-center gap-1.5 font-medium text-emerald-300 truncate">
+                    <div className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300 truncate">
                       <FileCheck className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{cargado.nombre_archivo}</span>
                     </div>
-                    <div className="flex items-center justify-between font-mono text-[10px] text-zinc-400">
+                    <div className="flex items-center justify-between font-mono text-[10px] text-[var(--text-secondary)]">
                       <span>{cargado.total_paginas} pág(s)</span>
                       <span>SHA: {cargado.sha256_archivo.slice(0, 10)}…</span>
                     </div>
-                    <div className="text-[10px] text-emerald-300/90">
+                    <div className="text-[10px] text-emerald-700 dark:text-emerald-300/90">
                       PII anonimizado: {cargado.pii_anonimizado_count} (RUT: {cargado.estadisticas_pii.ruts}, Email: {cargado.estadisticas_pii.emails}, Tel: {cargado.estadisticas_pii.telefonos})
                     </div>
                   </div>
                 ) : (
-                  <label className="mt-4 flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#262938] bg-[#14161D] px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-[#b57edc]/50">
+                  <label className="mt-4 flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-border)]">
                     {cargando ? (
                       <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#b57edc]" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
                         Extrayendo páginas...
                       </>
                     ) : (
                       <>
-                        <UploadCloud className="h-3.5 w-3.5 text-[#b57edc]" />
+                        <UploadCloud className="h-3.5 w-3.5 text-[var(--accent)]" />
                         Subir PDF / TXT
                       </>
                     )}
@@ -483,15 +483,15 @@ export function AuditoriaDocumentalIA({
         </div>
 
         {/* Botón de Ejecución Gemini */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#232634] pt-4">
-          <div className="text-xs text-zinc-400">
-            Auditará para <strong className="text-zinc-200">{perfil.nombre}</strong> ({perfil.dependencia})
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+          <div className="text-xs text-[var(--text-secondary)]">
+            Auditará para <strong className="text-[var(--text-primary)]">{perfil.nombre}</strong> ({perfil.dependencia})
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={cargarEjemploResultadoLocal}
-              className="rounded-lg border border-[#262938] bg-[#0F1117] px-3 py-2 text-xs font-medium text-zinc-300 hover:border-zinc-500"
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-zinc-500"
             >
               Ver ejemplo de salida IA
             </button>
@@ -499,7 +499,7 @@ export function AuditoriaDocumentalIA({
               type="button"
               disabled={listaDocs.length === 0 || ejecutandoIa}
               onClick={() => void ejecutarAuditoriaConGemini()}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#b57edc] px-4 py-2 text-xs font-semibold text-[#0A0A0C] transition hover:bg-[#c695e9] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)] transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {ejecutandoIa ? (
                 <>
@@ -517,13 +517,13 @@ export function AuditoriaDocumentalIA({
         </div>
 
         {errorApi && (
-          <div className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200">
             <div className="flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <div>
                 <p className="font-semibold">{errorApi.mensaje}</p>
                 {errorApi.instrucciones && (
-                  <p className="mt-1 text-amber-200/80">{errorApi.instrucciones}</p>
+                  <p className="mt-1 text-amber-800 dark:text-amber-200/80">{errorApi.instrucciones}</p>
                 )}
               </div>
             </div>
@@ -553,22 +553,22 @@ export function AuditoriaDocumentalIA({
                 desc: 'DUA D.83, Ley TEA, D.67 y enfoque formativo',
               },
             ].map((g) => (
-              <div key={g.label} className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-                <span className="text-xs font-medium text-zinc-400">{g.label}</span>
+              <div key={g.label} className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">{g.label}</span>
                 <div className="mt-2 flex items-baseline gap-2">
                   <span
                     className={`font-mono text-3xl font-bold ${
                       g.valor >= 80
-                        ? 'text-emerald-300'
+                        ? 'text-emerald-700 dark:text-emerald-300'
                         : g.valor >= 60
-                          ? 'text-amber-300'
-                          : 'text-red-300'
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-red-700 dark:text-red-300'
                     }`}
                   >
                     {g.valor}%
                   </span>
                 </div>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-zinc-800">
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-800">
                   <div
                     className={`h-full rounded-full ${
                       g.valor >= 80
@@ -580,26 +580,26 @@ export function AuditoriaDocumentalIA({
                     style={{ width: `${Math.min(100, Math.max(0, g.valor))}%` }}
                   />
                 </div>
-                <p className="mt-2 text-[11px] text-zinc-500">{g.desc}</p>
+                <p className="mt-2 text-[11px] text-[var(--text-secondary)]">{g.desc}</p>
               </div>
             ))}
 
-            <div className="rounded-xl border border-red-500/30 bg-[#14161D] p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-red-300">
+            <div className="rounded-xl border border-red-200 dark:border-red-500/30 bg-[var(--bg-surface)] p-5">
+              <div className="flex items-center justify-between text-xs font-medium text-red-700 dark:text-red-300">
                 <span>Exposición SIE Detectada</span>
                 {resultadoActual.persistido_en_d1 && (
-                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                     Guardado D1
                   </span>
                 )}
               </div>
-              <div className="mt-2 font-mono text-2xl font-bold text-red-300">
+              <div className="mt-2 font-mono text-2xl font-bold text-red-700 dark:text-red-300">
                 {resultadoActual.exposicion_utm_max.toLocaleString('es-CL')} UTM
               </div>
-              <div className="mt-1 font-mono text-xs text-zinc-200">
+              <div className="mt-1 font-mono text-xs text-[var(--text-primary)]">
                 {formatClp(resultadoActual.exposicion_clp_max)} máx.
               </div>
-              <p className="mt-2 text-[11px] text-zinc-500">
+              <p className="mt-2 text-[11px] text-[var(--text-secondary)]">
                 {resultadoActual.es_ejemplo_local
                   ? 'Vista de ejemplo estructurado (ejecuta con IA para auditoría real)'
                   : `ID: ${resultadoActual.auditoria_id}${resultadoActual.modelo_ia ? ` · ${resultadoActual.modelo_ia}` : ''}`}
@@ -609,32 +609,32 @@ export function AuditoriaDocumentalIA({
 
           {/* Resumen Ejecutivo + Normas Derogadas */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5 lg:col-span-2">
-              <h3 className="text-sm font-semibold text-zinc-100">Resumen Ejecutivo de Auditoría</h3>
-              <p className="mt-2 text-xs leading-relaxed text-zinc-300">
+            <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5 lg:col-span-2">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">Resumen Ejecutivo de Auditoría</h3>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                 {resultadoActual.auditoria.resumen_ejecutivo}
               </p>
             </div>
 
-            <div className="rounded-xl border border-amber-500/30 bg-[#14161D] p-5">
-              <h3 className="text-sm font-semibold text-amber-300">
+            <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-[var(--bg-surface)] p-5">
+              <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-300">
                 Normas Derogadas Detectadas ({resultadoActual.auditoria.normas_derogadas_detectadas.length})
               </h3>
               {resultadoActual.auditoria.normas_derogadas_detectadas.length === 0 ? (
-                <p className="mt-2 text-xs text-emerald-300">
+                <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">
                   No se detectaron citas a resoluciones derogadas.
                 </p>
               ) : (
                 <ul className="mt-2.5 space-y-2 text-xs">
                   {resultadoActual.auditoria.normas_derogadas_detectadas.map((nd, idx) => (
-                    <li key={idx} className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-2.5">
-                      <div className="font-semibold text-amber-200">
+                    <li key={idx} className="rounded-lg border border-amber-200 bg-amber-50/70 dark:border-amber-500/20 dark:bg-amber-500/5 p-2.5">
+                      <div className="font-semibold text-amber-900 dark:text-amber-200">
                         {nd.norma_citada}{' '}
-                        <span className="font-mono text-[10px] text-zinc-400">
+                        <span className="font-mono text-[10px] text-[var(--text-secondary)]">
                           ({nd.documento_origen} {nd.referencia_pagina})
                         </span>
                       </div>
-                      <div className="mt-0.5 text-[11px] text-zinc-300">
+                      <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                         Reemplazo vigente: <strong>{nd.norma_vigente_reemplazo}</strong>
                       </div>
                     </li>
@@ -645,9 +645,9 @@ export function AuditoriaDocumentalIA({
           </div>
 
           {/* Tarjetas Expandibles de Hallazgos */}
-          <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
+          <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
             <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <h3 className="text-sm font-semibold text-zinc-100">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Hallazgos Priorizados ({hallazgosFiltrados.length})
               </h3>
               <div className="flex flex-wrap items-center gap-2">
@@ -658,8 +658,8 @@ export function AuditoriaDocumentalIA({
                     onClick={() => setSeveridadFiltro(sev)}
                     className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${
                       severidadFiltro === sev
-                        ? 'bg-[#b57edc] text-[#0A0A0C]'
-                        : 'border border-[#262938] bg-[#0F1117] text-zinc-400'
+                        ? 'bg-[var(--accent)] text-[var(--accent-on)]'
+                        : 'border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                     }`}
                   >
                     {sev}
@@ -668,7 +668,7 @@ export function AuditoriaDocumentalIA({
                 <select
                   value={cargoFiltro}
                   onChange={(e) => setCargoFiltro(e.target.value as 'TODOS' | CargoResponsable)}
-                  className="rounded-md border border-[#262938] bg-[#0F1117] px-2.5 py-1 text-[11px] text-zinc-200"
+                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-2.5 py-1 text-[11px] text-[var(--text-primary)]"
                 >
                   <option value="TODOS">Todos los cargos</option>
                   {(['DIRECCION', 'UTP', 'INSPECTORIA', 'CONVIVENCIA', 'PIE', 'FINANZAS'] as CargoResponsable[]).map(
@@ -687,15 +687,15 @@ export function AuditoriaDocumentalIA({
                 const abierto = expandidos[h.id] ?? true;
                 const sevClass =
                   h.severidad === 'CRITICA'
-                    ? 'border-red-500/35 bg-red-500/15 text-red-300'
+                    ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300'
                     : h.severidad === 'ALTA'
-                      ? 'border-amber-500/35 bg-amber-500/15 text-amber-300'
-                      : 'border-sky-500/35 bg-sky-500/15 text-sky-300';
+                      ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300'
+                      : 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300';
 
                 return (
                   <div
                     key={h.id}
-                    className="rounded-lg border border-[#232634] bg-[#0F1117] p-4"
+                    className="rounded-lg border radar-surface-2 border-[var(--border-subtle)] p-4"
                   >
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <button
@@ -706,27 +706,27 @@ export function AuditoriaDocumentalIA({
                         className="flex flex-wrap items-center gap-2 text-left"
                       >
                         {abierto ? (
-                          <ChevronUp className="h-4 w-4 text-zinc-400" />
+                          <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-zinc-400" />
+                          <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
                         )}
                         <span className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${sevClass}`}>
                           {h.severidad}
                         </span>
-                        <span className="font-mono text-xs font-semibold text-[#d3aef0]">
+                        <span className="font-mono text-xs font-semibold text-[var(--accent-text)]">
                           {h.codigo_hallazgo}
                         </span>
-                        <span className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300">
+                        <span className="rounded bg-slate-200 dark:bg-zinc-800 px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
                           {h.documento_origen} · {h.referencia_pagina} · {h.articulo_referencia}
                         </span>
-                        <span className="text-[11px] text-zinc-400">
+                        <span className="text-[11px] text-[var(--text-secondary)]">
                           {CARGO_LABELS[h.cargo_responsable]}
                         </span>
                       </button>
 
                       <div className="flex items-center gap-2">
                         {h.utm_max_estimada > 0 && (
-                          <span className="font-mono text-xs font-semibold text-red-300">
+                          <span className="font-mono text-xs font-semibold text-red-700 dark:text-red-300">
                             {h.utm_max_estimada} UTM
                           </span>
                         )}
@@ -738,7 +738,7 @@ export function AuditoriaDocumentalIA({
                               e.target.value as EstadoResolucionHallazgo
                             )
                           }
-                          className="rounded-md border border-[#2C3042] bg-[#14161D] px-2 py-1 text-[11px] font-medium text-zinc-200 focus:border-[#b57edc] focus:outline-none"
+                          className="rounded-md border radar-card border-[var(--border-strong)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                         >
                           {ESTADOS_RESOLUCION.map((est) => (
                             <option key={est.valor} value={est.valor}>
@@ -750,18 +750,18 @@ export function AuditoriaDocumentalIA({
                     </div>
 
                     {abierto && (
-                      <div className="mt-3 space-y-3 border-t border-[#1E212E] pt-3 text-xs">
-                        <p className="leading-relaxed text-zinc-200">{h.descripcion}</p>
-                        <blockquote className="border-l-2 border-[#b57edc]/50 pl-3 font-mono text-[11px] text-zinc-400">
+                      <div className="mt-3 space-y-3 border-t border-[var(--border-subtle)] pt-3 text-xs">
+                        <p className="leading-relaxed text-[var(--text-primary)]">{h.descripcion}</p>
+                        <blockquote className="border-l-2 border-[var(--accent-border)] pl-3 font-mono text-[11px] text-[var(--text-secondary)]">
                           “{h.cita_textual_relevante}”
                         </blockquote>
-                        <p className="text-zinc-300">
-                          <strong className="text-[#d3aef0]">Recomendación:</strong>{' '}
+                        <p className="text-[var(--text-secondary)]">
+                          <strong className="text-[var(--accent-text)]">Recomendación:</strong>{' '}
                           {h.recomendacion_accionable}
                         </p>
-                        <div className="rounded-lg border border-[#b57edc]/25 bg-[#b57edc]/5 p-3">
+                        <div className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3">
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                            <span className="text-[11px] font-semibold text-[#d3aef0]">
+                            <span className="text-[11px] font-semibold text-[var(--accent-text)]">
                               Cláusula Remedial Propuesta para Consejo Escolar
                             </span>
                             <button
@@ -769,11 +769,11 @@ export function AuditoriaDocumentalIA({
                               onClick={() =>
                                 void copiarClausula(h.id, h.clausula_remedial_consejo_escolar)
                               }
-                              className="inline-flex items-center gap-1.5 rounded-md border border-[#b57edc]/40 bg-[#14161D] px-2.5 py-1 text-[11px] font-medium text-[#e2c6f7] hover:bg-[#b57edc]/20"
+                              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-text)] hover:bg-[var(--accent-soft)]"
                             >
                               {copiadoId === h.id ? (
                                 <>
-                                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                                   Copiada al portapapeles
                                 </>
                               ) : (
@@ -784,7 +784,7 @@ export function AuditoriaDocumentalIA({
                               )}
                             </button>
                           </div>
-                          <p className="mt-2 text-xs leading-relaxed text-zinc-200">
+                          <p className="mt-2 text-xs leading-relaxed text-[var(--text-primary)]">
                             {h.clausula_remedial_consejo_escolar}
                           </p>
                         </div>
@@ -797,35 +797,35 @@ export function AuditoriaDocumentalIA({
           </div>
 
           {/* Tabla Verificadores PME a Elevar */}
-          <div className="rounded-xl border border-[#232634] bg-[#14161D] p-5">
-            <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+          <div className="rounded-xl border radar-card border-[var(--border-subtle)] p-5">
+            <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
               Verificadores PME a Elevar (De Papel N1 → Implementación/Impacto N2/N3)
             </h3>
             {resultadoActual.auditoria.verificadores_pme_a_elevar.length === 0 ? (
-              <p className="text-xs text-emerald-300">
+              <p className="text-xs text-emerald-700 dark:text-emerald-300">
                 No se detectaron verificadores débiles en el PME analizado.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[700px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#232634] text-[11px] uppercase tracking-wider text-zinc-500">
+                    <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
                       <th className="py-2.5 pr-4">Acción / Referencia</th>
                       <th className="py-2.5 pr-4">Verificador Actual (Papel)</th>
                       <th className="py-2.5">Propuesta Nivel 2 / Nivel 3</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1E212E]">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {resultadoActual.auditoria.verificadores_pme_a_elevar.map((v, idx) => (
                       <tr key={idx} className="align-top">
                         <td className="py-3 pr-4">
-                          <div className="font-medium text-zinc-100">{v.accion_o_referencia}</div>
-                          <div className="font-mono text-[10px] text-zinc-500">
+                          <div className="font-medium text-[var(--text-primary)]">{v.accion_o_referencia}</div>
+                          <div className="font-mono text-[10px] text-[var(--text-secondary)]">
                             {v.referencia_pagina} · {v.nivel_actual}
                           </div>
                         </td>
-                        <td className="py-3 pr-4 text-amber-300">{v.verificador_actual_papel}</td>
-                        <td className="py-3 text-emerald-300">{v.propuesta_verificador_n2_n3}</td>
+                        <td className="py-3 pr-4 text-amber-700 dark:text-amber-300">{v.verificador_actual_papel}</td>
+                        <td className="py-3 text-emerald-700 dark:text-emerald-300">{v.propuesta_verificador_n2_n3}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -7,11 +7,13 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Moon,
   Radar,
   Scale,
   Server,
   ShieldCheck,
   Sparkles,
+  Sun,
 } from 'lucide-react';
 import type {
   AccionPmeSnapshot,
@@ -26,6 +28,7 @@ import {
   CATALOGO_NORMATIVO_CL_2026,
   DEMO_ESTABLECIMIENTOS,
 } from './shared/data/demo-establecimientos';
+import { useTheme } from './hooks/useTheme';
 import { TableroEjecutivo } from './components/TableroEjecutivo';
 import { PerfiladorNormativo } from './components/PerfiladorNormativo';
 import { PmeYRelojes } from './components/PmeYRelojes';
@@ -58,6 +61,7 @@ const DEMO_TABS: { id: DemoDependencia; label: string; sub: string }[] = [
 ];
 
 export function App() {
+  const { isDark, toggleTheme } = useTheme();
   const [vista, setVista] = useState<VistaActiva>('tablero');
   const [modoReal, setModoReal] = useState(false);
   const [colegiosReales, setColegiosReales] = useState<EstablecimientoResumenD1[]>([]);
@@ -273,7 +277,17 @@ export function App() {
     { id: 'tablero', label: 'Tablero Ejecutivo', icon: LayoutDashboard },
     { id: 'perfilador', label: 'Perfilador y Matriz SIE', icon: Scale },
     { id: 'pme_relojes', label: 'Concreción PME y Relojes', icon: ClipboardCheck },
-    { id: 'auditoria_ia', label: 'Auditoría Documental IA', icon: Sparkles, badge: motorIaInfo.proveedor === 'groq' ? 'Groq' : motorIaInfo.proveedor === 'gemini' ? 'Gemini' : 'IA' },
+    {
+      id: 'auditoria_ia',
+      label: 'Auditoría Documental IA',
+      icon: Sparkles,
+      badge:
+        motorIaInfo.proveedor === 'groq'
+          ? 'Groq'
+          : motorIaInfo.proveedor === 'gemini'
+            ? 'Gemini'
+            : 'IA',
+    },
     { id: 'cierre_anual', label: 'Cierre Anual y Recursos', icon: BarChart3, badge: 'Fase 3' },
   ];
 
@@ -281,18 +295,20 @@ export function App() {
 
   return (
     <>
-      <div className="flex min-h-screen bg-[#0A0A0C] text-zinc-100 print:hidden">
+      <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200 print:hidden">
         {/* Navegación Lateral */}
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-[#1E212E] bg-[#0F1117] lg:flex">
-          <div className="flex items-center gap-2.5 border-b border-[#1E212E] px-5 py-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#b57edc]/35 bg-[#b57edc]/20 text-[#d3aef0]">
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors duration-200 lg:flex">
+          <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-5 py-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
               <Radar className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-sm font-bold tracking-tight text-zinc-100">
+              <div className="text-sm font-bold tracking-tight text-[var(--text-primary)]">
                 Radar GuaridaEduca
               </div>
-              <div className="text-[11px] text-zinc-500">Fase 3 · Cierre PME · SIE</div>
+              <div className="text-[11px] text-[var(--text-secondary)]">
+                Fase 3 · Cierre PME · SIE
+              </div>
             </div>
           </div>
 
@@ -305,10 +321,10 @@ export function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setVista(item.id)}
-                  className={`flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left text-xs font-medium transition ${
+                  className={`flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left text-xs font-medium transition-colors duration-150 ${
                     active
-                      ? 'border-[#b57edc]/35 bg-[#b57edc]/15 text-[#e2c6f7]'
-                      : 'border-transparent text-zinc-400 hover:bg-[#161923] hover:text-zinc-200'
+                      ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
+                      : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -316,7 +332,7 @@ export function App() {
                     {item.label}
                   </span>
                   {item.badge && (
-                    <span className="rounded bg-[#b57edc]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#d3aef0]">
+                    <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
                       {item.badge}
                     </span>
                   )}
@@ -325,12 +341,12 @@ export function App() {
             })}
           </nav>
 
-          <div className="border-t border-[#1E212E] p-4 text-[11px] text-zinc-500 space-y-2">
-            <div className="flex items-center gap-1.5 text-zinc-400">
-              <Server className="h-3.5 w-3.5 text-[#b57edc]" />
+          <div className="space-y-2 border-t border-[var(--border-subtle)] p-4 text-[11px] text-[var(--text-secondary)]">
+            <div className="flex items-center gap-1.5">
+              <Server className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>
                 Motor:{' '}
-                <strong className="text-zinc-200">
+                <strong className="text-[var(--text-primary)]">
                   {origenMotor === 'api_pages' ? 'Hono + D1' : 'Determinístico Local'}
                 </strong>
               </span>
@@ -339,7 +355,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => void cerrarSesion()}
-                className="flex w-full items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                className="flex w-full items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
               >
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5" /> Sesión Directiva Activa
@@ -350,7 +366,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setModalAuthAbierto(true)}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#b57edc]/40 bg-[#b57edc]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#e2c6f7] hover:bg-[#b57edc]/25"
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--accent-text)] hover:opacity-90"
               >
                 <KeyRound className="h-3.5 w-3.5" />
                 Acceso Directivo (D1 / IA)
@@ -362,12 +378,15 @@ export function App() {
         {/* Contenido Principal */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Barra Superior */}
-          <header className="sticky top-0 z-20 border-b border-[#1E212E] bg-[#0A0A0C]/90 backdrop-blur-md">
+          <header
+            className="sticky top-0 z-20 border-b border-[var(--border-subtle)] backdrop-blur-md transition-colors duration-200"
+            style={{ backgroundColor: 'var(--header-bg)' }}
+          >
             <div className="flex flex-col gap-3 px-4 py-3 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
               {/* Modo Colegio Real vs Modo Demo */}
               <div className="flex flex-wrap items-center gap-2">
                 {colegiosReales.length > 0 && (
-                  <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-1">
+                  <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 p-1 dark:border-emerald-500/35 dark:bg-emerald-500/10">
                     <button
                       type="button"
                       onClick={() => {
@@ -377,7 +396,9 @@ export function App() {
                         }
                       }}
                       className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
-                        modoReal ? 'bg-emerald-500 text-[#0A0A0C]' : 'text-emerald-300'
+                        modoReal
+                          ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#0A0A0E]'
+                          : 'text-emerald-800 dark:text-emerald-300'
                       }`}
                     >
                       <Building2 className="h-3.5 w-3.5" />
@@ -387,7 +408,7 @@ export function App() {
                       <select
                         value={colegioRealId ?? ''}
                         onChange={(e) => setColegioRealId(e.target.value)}
-                        className="rounded bg-[#0A0A0C] px-2 py-1 text-xs text-emerald-200"
+                        className="rounded border border-emerald-300 bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] dark:border-emerald-500/30 dark:bg-[#0A0A0E] dark:text-emerald-200"
                       >
                         {colegiosReales.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -399,7 +420,7 @@ export function App() {
                   </div>
                 )}
 
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   Demo:
                 </span>
                 {DEMO_TABS.map((tab) => {
@@ -412,47 +433,74 @@ export function App() {
                         setModoReal(false);
                         setDemoSeleccionada(tab.id);
                       }}
-                      className={`rounded-lg border px-3 py-1.5 text-left transition ${
+                      className={`rounded-lg border px-3 py-1.5 text-left transition-colors duration-150 ${
                         active
-                          ? 'border-[#b57edc] bg-[#b57edc]/15 text-purple-100'
-                          : 'border-[#232634] bg-[#14161D] text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <div className="text-xs font-semibold">{tab.label}</div>
-                      <div className="text-[10px] text-zinc-400">{tab.sub}</div>
+                      <div className="text-[10px] opacity-80">{tab.sub}</div>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Selector de Mes Escolar */}
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#232634] bg-[#14161D] px-3.5 py-2">
-                <CalendarDays className="h-4 w-4 text-[#b57edc]" />
-                <div className="flex items-center gap-2">
-                  <label htmlFor="mes-escolar" className="text-xs font-medium text-zinc-400">
-                    Mes Escolar 2026:
-                  </label>
-                  <select
-                    id="mes-escolar"
-                    value={mesEscolar}
-                    onChange={(e) => setMesEscolar(Number(e.target.value))}
-                    className="rounded-md border border-[#2C3042] bg-[#0A0A0C] px-2.5 py-1 text-xs font-semibold text-zinc-100 focus:border-[#b57edc] focus:outline-none"
-                  >
-                    {MESES_ESCOLARES.map((m) => (
-                      <option key={m.valor} value={m.valor}>
-                        {m.etiqueta} (Mes {m.valor})
-                      </option>
-                    ))}
-                  </select>
+              {/* Selector de Mes Escolar + Conmutador de Tema */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="radar-card flex flex-wrap items-center gap-3 rounded-lg border px-3.5 py-2 transition-colors duration-200">
+                  <CalendarDays className="h-4 w-4 text-[var(--accent)]" />
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="mes-escolar"
+                      className="text-xs font-medium text-[var(--text-secondary)]"
+                    >
+                      Mes Escolar 2026:
+                    </label>
+                    <select
+                      id="mes-escolar"
+                      value={mesEscolar}
+                      onChange={(e) => setMesEscolar(Number(e.target.value))}
+                      className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                    >
+                      {MESES_ESCOLARES.map((m) => (
+                        <option key={m.valor} value={m.valor}>
+                          {m.etiqueta} (Mes {m.valor})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {mesInfo && (
+                    <span className="hidden text-[11px] text-[var(--text-secondary)] sm:inline">
+                      {mesInfo.hito}
+                    </span>
+                  )}
                 </div>
-                {mesInfo && (
-                  <span className="hidden text-[11px] text-zinc-500 sm:inline">{mesInfo.hito}</span>
-                )}
+
+                {/* Conmutador Modo Claro / Modo Oscuro */}
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={isDark ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro'}
+                  className="radar-card inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                >
+                  {isDark ? (
+                    <>
+                      <Sun className="h-4 w-4 text-amber-400" />
+                      <span>Modo Claro</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="h-4 w-4 text-[var(--accent)]" />
+                      <span>Modo Oscuro</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
 
             {/* Navegación móvil */}
-            <div className="flex gap-1 overflow-x-auto border-t border-[#1E212E] px-4 py-2 lg:hidden">
+            <div className="flex gap-1 overflow-x-auto border-t border-[var(--border-subtle)] px-4 py-2 lg:hidden">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = vista === item.id;
@@ -462,7 +510,9 @@ export function App() {
                     type="button"
                     onClick={() => setVista(item.id)}
                     className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
-                      active ? 'bg-[#b57edc] text-[#0A0A0C]' : 'bg-[#14161D] text-zinc-400'
+                      active
+                        ? 'bg-[var(--accent)] text-[var(--accent-on)]'
+                        : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
