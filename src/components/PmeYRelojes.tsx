@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Download,
   FileCheck2,
   Loader2,
   Plus,
@@ -23,6 +24,7 @@ import {
   calcularNivelImplementacionMineduc,
   ETIQUETAS_DIMENSION_PME,
 } from '../shared/engine/evaluador-institucional';
+import { exportarMatrizPmeCsv } from '../shared/utils/exportar-pme-csv';
 import {
   CARGO_LABELS,
   NIVEL_MINEDUC_LABELS,
@@ -38,6 +40,7 @@ interface PmeYRelojesProps {
   onAccionCreada: (accion: AccionPmeSnapshot) => void;
   onProtocoloCreado: (protocolo: ProtocoloReloj) => void;
   onAbrirNorma?: (referencia: string) => void;
+  onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
 }
 
 const EVIDENCIA_BADGE: Record<0 | 1 | 2 | 3, { label: string; clase: string }> = {
@@ -71,6 +74,7 @@ export function PmeYRelojes({
   onAccionCreada,
   onProtocoloCreado,
   onAbrirNorma,
+  onNotificar,
 }: PmeYRelojesProps) {
   const [modalAccion, setModalAccion] = useState(false);
   const [modalProto, setModalProto] = useState(false);
@@ -244,10 +248,25 @@ export function PmeYRelojes({
             <button
               type="button"
               onClick={() => {
+                const archivo = exportarMatrizPmeCsv(contexto);
+                onNotificar?.(
+                  `Matriz PME exportada: ${archivo} (${contexto.acciones_pme.length} acciones)`,
+                  'success'
+                );
+              }}
+              disabled={contexto.acciones_pme.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:opacity-50 print:hidden"
+            >
+              <Download className="h-3.5 w-3.5 text-[var(--accent)]" />
+              Exportar CSV PME
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setErrorForm(null);
                 setModalAccion(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-on)] transition hover:bg-[var(--accent-hover)]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-on)] transition hover:bg-[var(--accent-hover)] print:hidden"
             >
               <Plus className="h-3.5 w-3.5" />
               Nueva Acción PME

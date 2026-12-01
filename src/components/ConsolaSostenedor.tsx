@@ -6,6 +6,7 @@ import {
   Building2,
   CheckCircle2,
   Coins,
+  Download,
   Gauge,
   Loader2,
   Search,
@@ -17,6 +18,7 @@ import type {
   NivelRiesgoRed,
   ResumenSostenedor,
 } from '../shared/contracts/radar-v2-contracts';
+import { exportarRankingRedCsv } from '../shared/utils/exportar-pme-csv';
 import { DEPENDENCIA_LABELS, SEVERIDAD_SIE_STYLES, formatClp } from './formatters';
 
 interface ConsolaSostenedorProps {
@@ -24,6 +26,7 @@ interface ConsolaSostenedorProps {
   cargando: boolean;
   onSeleccionarEstablecimiento: (estab: EstablecimientoRedSnapshot) => void;
   onAbrirNorma: (codigoNorma: string) => void;
+  onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
 }
 
 type FiltroVistaRed = 'TODOS' | 'SOLO_D1' | 'CRITICO';
@@ -278,6 +281,7 @@ export function ConsolaSostenedor({
   cargando,
   onSeleccionarEstablecimiento,
   onAbrirNorma,
+  onNotificar,
 }: ConsolaSostenedorProps) {
   const [filtroVista, setFiltroVista] = useState<FiltroVistaRed>('TODOS');
   const [busqueda, setBusqueda] = useState('');
@@ -416,6 +420,21 @@ export function ConsolaSostenedor({
                 {label}
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={() => {
+                const archivo = exportarRankingRedCsv(resumen);
+                onNotificar?.(
+                  `Ranking de red exportado: ${archivo} (${resumen.establecimientos.length} establecimientos)`,
+                  'success'
+                );
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] print:hidden"
+            >
+              <Download className="h-3.5 w-3.5 text-[var(--accent)]" />
+              Exportar Red (.csv)
+            </button>
           </div>
         </div>
       </div>

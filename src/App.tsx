@@ -657,6 +657,7 @@ export function App() {
                 cargando={cargandoSostenedor}
                 onSeleccionarEstablecimiento={manejarSeleccionDesdeRed}
                 onAbrirNorma={abrirFichaNorma}
+                onNotificar={notificar}
               />
             )}
             {vista === 'perfilador' && (
@@ -678,6 +679,7 @@ export function App() {
                 onAccionCreada={manejarAccionCreada}
                 onProtocoloCreado={manejarProtocoloCreado}
                 onAbrirNorma={abrirFichaNorma}
+                onNotificar={notificar}
               />
             )}
             {vista === 'auditoria_ia' && (

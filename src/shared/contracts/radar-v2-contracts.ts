@@ -768,4 +768,48 @@ export const ResumenSostenedorSchema = z.object({
 });
 export type ResumenSostenedor = z.infer<typeof ResumenSostenedorSchema>;
 
+// =============================================================================
+// 9. CONTRATO FASE 4.2: HISTORIAL COMPARATIVO DE AUDITORÍAS IA
+// =============================================================================
+
+export const AuditoriaHistorialItemSchema = z.object({
+  id: z.string(),
+  fecha_iso: z.string(),
+  etiqueta_corte: z.string(),
+  mes_escolar: z.number().int().min(3).max(12),
+  proveedor_ia: z.string(),
+  coherencia_global: z.number().int().min(0).max(100),
+  cumplimiento_normativo: z.number().int().min(0).max(100),
+  coherencia_inclusiva: z.number().int().min(0).max(100),
+  exposicion_utm_inicial: z.number().int().nonnegative(),
+  exposicion_utm_vigente: z.number().int().nonnegative(),
+  exposicion_utm_mitigada: z.number().int().nonnegative(),
+  exposicion_clp_vigente: z.number().int().nonnegative(),
+  hallazgos_totales: z.number().int().nonnegative(),
+  hallazgos_criticos: z.number().int().nonnegative(),
+  hallazgos_subsanados: z.number().int().nonnegative(),
+  origen: z.enum(['d1', 'demo']),
+});
+export type AuditoriaHistorialItem = z.infer<typeof AuditoriaHistorialItemSchema>;
+
+export const ComparacionAuditoriaRecienteSchema = z.object({
+  fecha_anterior: z.string(),
+  fecha_actual: z.string(),
+  delta_coherencia_global: z.number().int(),
+  delta_cumplimiento_normativo: z.number().int(),
+  delta_coherencia_inclusiva: z.number().int(),
+  delta_exposicion_utm: z.number().int(),
+  utm_mitigadas_acumuladas: z.number().int().nonnegative(),
+  tasa_subsanacion_pct: z.number().int().min(0).max(100),
+});
+export type ComparacionAuditoriaReciente = z.infer<typeof ComparacionAuditoriaRecienteSchema>;
+
+export const HistorialAuditoriasResponseSchema = z.object({
+  establecimiento_id: z.string(),
+  modo_datos: z.enum(['d1', 'mixto', 'demo']),
+  auditorias: z.array(AuditoriaHistorialItemSchema),
+  comparacion_reciente: ComparacionAuditoriaRecienteSchema.nullable(),
+});
+export type HistorialAuditoriasResponse = z.infer<typeof HistorialAuditoriasResponseSchema>;
+
 

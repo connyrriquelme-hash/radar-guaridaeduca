@@ -7,8 +7,10 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Download,
   FileCheck,
   FileWarning,
+  History,
   Loader2,
   Pencil,
   Printer,
@@ -37,6 +39,8 @@ import {
   type DocumentoProcesadoCliente,
 } from '../utils/pdf-extractor';
 import { CARGO_LABELS, DEPENDENCIA_LABELS, formatClp } from './formatters';
+import { HistorialAuditoriasIA } from './HistorialAuditoriasIA';
+import { exportarPlanMitigacionCsv } from '../shared/utils/exportar-pme-csv';
 
 export interface HallazgoConEstado {
   id: string;
@@ -135,6 +139,7 @@ export function AuditoriaDocumentalIA({
   onAbrirNorma,
 }: AuditoriaDocumentalIAProps) {
   const [docs, setDocs] = useState<Partial<Record<TipoDocumentoAuditoria, DocumentoProcesadoCliente>>>({});
+  const [subVista, setSubVista] = useState<'activa' | 'historial'>('activa');
   const [procesandoSlot, setProcesandoSlot] = useState<TipoDocumentoAuditoria | null>(null);
   const [ejecutandoIa, setEjecutandoIa] = useState(false);
   const [pasoStepper, setPasoStepper] = useState(0);
@@ -459,20 +464,74 @@ export function AuditoriaDocumentalIA({
             <button
               type="button"
               disabled={!resultadoActual}
+              onClick={() => {
+                if (!resultadoActual) return;
+                const archivo = exportarPlanMitigacionCsv(perfil, resultadoActual.hallazgos);
+                onNotificar?.(`Plan de Mitigación descargado (${archivo})`);
+              }}
+              title={
+                resultadoActual
+                  ? 'Exportar plan de mitigación para Excel Chile (.csv)'
+                  : 'Ejecuta o carga una auditoría para exportar el plan CSV'
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border radar-card border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45 print:hidden"
+            >
+              <Download className="h-4 w-4 text-[var(--accent)]" />
+              Exportar Plan Mitigación (.csv)
+            </button>
+            <button
+              type="button"
+              disabled={!resultadoActual}
               onClick={onExportarPdf}
               title={
                 resultadoActual
                   ? 'Exportar informe ejecutivo en formato PDF A4'
                   : 'Ejecuta o carga una auditoría para exportar el informe'
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border radar-card border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-lg border radar-card border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45 print:hidden"
             >
               <Printer className="h-4 w-4 text-[var(--accent)]" />
               Exportar Informe Ejecutivo (PDF)
             </button>
           </div>
         </div>
+
+        {/* Sub-pestañas: Auditoría Activa vs. Historial Comparativo */}
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-3 print:hidden">
+          <button
+            type="button"
+            onClick={() => setSubVista('activa')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              subVista === 'activa'
+                ? 'bg-[var(--accent)] text-[var(--accent-on)]'
+                : 'border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Auditoría Cruzada Activa
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubVista('historial')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              subVista === 'historial'
+                ? 'bg-[var(--accent)] text-[var(--accent-on)]'
+                : 'border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            Historial Comparativo y Mitigación
+          </button>
+        </div>
       </div>
+
+      {subVista === 'historial' ? (
+        <HistorialAuditoriasIA
+          establecimientoId={perfil.id}
+          refreshKey={`${resultadoActual?.auditoria_id ?? 'none'}-${simulacionUtm.mitigadaUtm}`}
+        />
+      ) : (
+        <>
 
       {/* Dock Colapsable de Documentos o Slots Drag-and-Drop */}
       {resultadoActual && !editarDocs && !ejecutandoIa ? (
@@ -1098,6 +1157,8 @@ export function AuditoriaDocumentalIA({
             )}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

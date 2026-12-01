@@ -32,6 +32,8 @@ import {
   construirResumenSostenedor,
   type UltimaAuditoriaResumen,
 } from '../../src/shared/engine/evaluador-sostenedor';
+import { ensamblarHistorialAuditorias } from '../../src/shared/engine/historial-auditorias';
+import type { AuditoriaHistorialItem } from '../../src/shared/contracts/radar-v2-contracts';
 import {
   CATALOGO_NORMATIVO_CL_2026,
   construirCohorteRedDemo,
@@ -800,6 +802,111 @@ app.post('/auditoria/ejecutar', async (c) => {
     const msg = err instanceof Error ? err.message : 'Error inesperado al ejecutar auditoría IA';
     return c.json({ error: msg }, 502);
   }
+});
+
+app.get('/auditorias/historial', async (c) => {
+  const establecimientoId = (c.req.query('establecimiento_id') ?? 'estab-slep-01').trim();
+  const auditoriasD1: AuditoriaHistorialItem[] = [];
+
+  if (c.env?.DB) {
+    try {
+      const audRows = await c.env.DB.prepare(
+        `SELECT ac.id, ac.creado_en, ac.modelo_ia,
+                ac.puntaje_coherencia_global,
+                ac.puntaje_cumplimiento_normativo,
+                ac.puntaje_coherencia_inclusiva,
+                ac.exposicion_utm_max,
+                ae.utm_referencia_clp
+         FROM auditorias_coherencia ac
+         JOIN anios_escolares ae ON ae.id = ac.anio_escolar_id
+         WHERE ae.establecimiento_id = ?
+         ORDER BY ac.creado_en ASC
+         LIMIT 20`
+      )
+        .bind(establecimientoId)
+        .all<Record<string, unknown>>();
+
+      const nombresMeses = [
+        '',
+        'Enero',
+        'Febrero',
+        'Marzo',
+        'Abril',
+        'Mayo',
+        'Junio',
+        'Julio',
+        'Agosto',
+        'Septiembre',
+        'Octubre',
+        'Noviembre',
+        'Diciembre',
+      ];
+
+      for (const row of audRows.results ?? []) {
+        const audId = String(row.id);
+        const hRows = await c.env.DB.prepare(
+          'SELECT severidad, utm_max_estimada, estado_resolucion FROM hallazgos_coherencia WHERE auditoria_id = ?'
+        )
+          .bind(audId)
+          .all<{ severidad: string; utm_max_estimada: number; estado_resolucion: string }>();
+
+        const hallazgos = hRows.results ?? [];
+        const hallazgosTotales = hallazgos.length;
+        const hallazgosCriticos = hallazgos.filter((h) => h.severidad === 'CRITICA').length;
+        let utmInicial = 0;
+        let utmMitigada = 0;
+        let subsanados = 0;
+
+        for (const h of hallazgos) {
+          const utm = Math.max(0, Number(h.utm_max_estimada ?? 0));
+          utmInicial += utm;
+          if (h.estado_resolucion === 'RESUELTO' || h.estado_resolucion === 'DESCARTADO') {
+            utmMitigada += utm;
+            subsanados += 1;
+          }
+        }
+
+        if (utmInicial === 0 && Number(row.exposicion_utm_max ?? 0) > 0) {
+          utmInicial = Number(row.exposicion_utm_max);
+        }
+        const utmVigente = Math.max(0, utmInicial - utmMitigada);
+        const utmClp = Number(row.utm_referencia_clp ?? UTM_REFERENCIA_CL_2026);
+
+        const fechaIso = String(row.creado_en ?? new Date().toISOString()).slice(0, 10);
+        const mesRaw = Number(fechaIso.slice(5, 7));
+        const mesEscolar = Math.min(12, Math.max(3, Number.isInteger(mesRaw) ? mesRaw : 9));
+
+        auditoriasD1.push({
+          id: audId,
+          fecha_iso: fechaIso,
+          etiqueta_corte: `${nombresMeses[mesEscolar] || 'Corte'} — Auditoría D1`,
+          mes_escolar: mesEscolar,
+          proveedor_ia: String(row.modelo_ia ?? 'groq/openai/gpt-oss-120b'),
+          coherencia_global: Number(row.puntaje_coherencia_global ?? 0),
+          cumplimiento_normativo: Number(row.puntaje_cumplimiento_normativo ?? 0),
+          coherencia_inclusiva: Number(row.puntaje_coherencia_inclusiva ?? 0),
+          exposicion_utm_inicial: utmInicial,
+          exposicion_utm_vigente: utmVigente,
+          exposicion_utm_mitigada: utmMitigada,
+          exposicion_clp_vigente: utmVigente * utmClp,
+          hallazgos_totales: hallazgosTotales,
+          hallazgos_criticos: hallazgosCriticos,
+          hallazgos_subsanados: subsanados,
+          origen: 'd1',
+        });
+      }
+    } catch {
+      // Fallback limpio a serie demo si D1 aún no tiene auditorías
+    }
+  }
+
+  const respuesta = ensamblarHistorialAuditorias({
+    establecimientoId,
+    auditoriasD1,
+    utmClp: UTM_REFERENCIA_CL_2026,
+  });
+
+  return c.json(respuesta);
 });
 
 app.get('/auditorias/:establecimientoId', async (c) => {

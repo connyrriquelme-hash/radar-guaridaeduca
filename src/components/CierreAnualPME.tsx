@@ -21,6 +21,7 @@ import type {
   SintesisCierreAnualGemini,
 } from '../shared/contracts/radar-v2-contracts';
 import { ETIQUETAS_DIMENSION_PME } from '../shared/engine/evaluador-institucional';
+import { exportarMatrizPmeCsv } from '../shared/utils/exportar-pme-csv';
 import {
   descargarPlantillaCsv,
   parseCsvAccionesPme,
@@ -323,14 +324,31 @@ export function CierreAnualPME({
               Carga planillas Excel/CSV, audita concentración RR.HH. y descalces SIE, valida evidencias N1/N2/N3 y genera el dossier anual
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onExportarDossierPdf}
-            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] lg:self-center"
-          >
-            <Printer className="h-4 w-4 text-[var(--accent)]" />
-            Exportar Dossier de Cierre Anual (PDF)
-          </button>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                const archivo = exportarMatrizPmeCsv(contexto);
+                onNotificar?.(
+                  `Matriz PME exportada: ${archivo} (${contexto.acciones_pme.length} acciones)`,
+                  'success'
+                );
+              }}
+              disabled={contexto.acciones_pme.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:opacity-50"
+            >
+              <Download className="h-4 w-4 text-[var(--accent)]" />
+              Exportar Matriz PME (.csv)
+            </button>
+            <button
+              type="button"
+              onClick={onExportarDossierPdf}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+            >
+              <Printer className="h-4 w-4 text-[var(--accent)]" />
+              Exportar Dossier de Cierre Anual (PDF)
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-4">
