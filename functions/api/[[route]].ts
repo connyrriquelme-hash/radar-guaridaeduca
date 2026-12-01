@@ -15,6 +15,7 @@ import {
   DependenciaSchema,
   EjecutarAuditoriaRequestSchema,
   EstadoResolucionHallazgoSchema,
+  LoginRequestSchema,
   PerfilEstablecimientoSchema,
   type AccionPmeSnapshot,
   type ContextoEvaluacionInstitucional,
@@ -62,11 +63,14 @@ import {
   crearTokenSesion,
   esModoFallbackLocal,
   leerCookieSesion,
+  MENSAJE_PERMISO_DIRECTOR,
   requireAuthMiddleware,
   validarCodigoAcceso,
+  verificarPermisoEstablecimiento,
   verificarTokenSesion,
   verificarYConsumirCuotaIA,
   type AuthEnv,
+  type AuthVariables,
 } from '../middleware/auth';
 
 type Bindings = AuthEnv;
@@ -364,44 +368,66 @@ async function construirContextoDesdeD1(
   };
 }
 
-const app = new Hono<{ Bindings: Bindings }>().basePath('/api');
+const app = new Hono<{ Bindings: Bindings; Variables: AuthVariables }>().basePath('/api');
 
 // =============================================================================
-// 0. AUTENTICACIÓN DIRECTIVA (COOKIE HttpOnly HMAC-SHA256)
+// 0. AUTENTICACIÓN DIRECTIVA CON ROLES (COOKIE HttpOnly HMAC-SHA256)
 // =============================================================================
 
-app.get('/auth/estado', async (c) => {
+async function responderEstadoSesion(c: {
+  req: { header: (name: string) => string | undefined };
+  env: Bindings;
+  json: (data: unknown, status?: 200) => Response;
+}): Promise<Response> {
   const token = leerCookieSesion(c.req.header('Cookie'));
   const verif = await verificarTokenSesion(token, c.env);
   return c.json({
     autenticado: verif.valido,
-    rol: verif.rol ?? null,
+    rol: verif.valido ? (verif.rol ?? null) : null,
+    establecimiento_id: verif.valido ? (verif.establecimiento_id ?? null) : null,
     modo_fallback_local: esModoFallbackLocal(c.env),
   });
-});
+}
+
+app.get('/auth/estado', (c) => responderEstadoSesion(c));
+app.get('/auth/session', (c) => responderEstadoSesion(c));
+app.get('/auth/me', (c) => responderEstadoSesion(c));
 
 app.post('/auth/login', async (c) => {
-  let body: { access_code?: string };
+  let body: unknown;
   try {
     body = await c.req.json();
   } catch {
     return c.json({ error: 'Cuerpo JSON inválido' }, 400);
   }
 
-  if (!body.access_code || !validarCodigoAcceso(body.access_code, c.env)) {
+  const parsed = LoginRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message ?? 'Datos de acceso inválidos.';
+    return c.json({ error: firstIssue, detalles: parsed.error.flatten() }, 422);
+  }
+
+  const { access_code, rol, establecimiento_id } = parsed.data;
+  if (!validarCodigoAcceso(access_code, c.env, rol)) {
     return c.json({ error: 'Clave de acceso institucional incorrecta.' }, 401);
   }
 
-  const token = await crearTokenSesion(c.env, 'EQUIPO_DIRECTIVO');
+  const estabAsignado = rol === 'DIRECTOR' ? (establecimiento_id ?? null) : null;
+  const token = await crearTokenSesion(c.env, rol, estabAsignado);
   const isHttps = c.req.url.startsWith('https://');
   c.header('Set-Cookie', construirSetCookieSesion(token, isHttps));
 
-  return c.json({ ok: true, autenticado: true, rol: 'EQUIPO_DIRECTIVO' });
+  return c.json({
+    ok: true,
+    autenticado: true,
+    rol,
+    establecimiento_id: estabAsignado,
+  });
 });
 
 app.post('/auth/logout', (c) => {
   c.header('Set-Cookie', construirClearCookieSesion());
-  return c.json({ ok: true, autenticado: false });
+  return c.json({ ok: true, autenticado: false, rol: null, establecimiento_id: null });
 });
 
 // Protección de rutas que escriben en D1 o consumen Gemini API
@@ -551,6 +577,27 @@ app.get('/sostenedor/resumen', async (c) => {
     modoDatos = 'demo';
   }
 
+  // Si hay sesión activa con rol DIRECTOR, acotar vista únicamente a su establecimiento asignado
+  const token = leerCookieSesion(c.req.header('Cookie'));
+  const sesion = await verificarTokenSesion(token, c.env);
+  if (sesion.valido && sesion.rol === 'DIRECTOR' && sesion.establecimiento_id) {
+    const todasDisponibles = [
+      ...entradasD1,
+      ...construirCohorteRedDemo(mesEscolar),
+    ];
+    const matchDirector = todasDisponibles.find(
+      (e) => e.contexto.perfil.id === sesion.establecimiento_id
+    );
+    if (matchDirector) {
+      entradasFinales = [matchDirector];
+      modoDatos = matchDirector.origen === 'd1' ? 'd1' : 'demo';
+    } else {
+      entradasFinales = entradasFinales.filter(
+        (e) => e.contexto.perfil.id === sesion.establecimiento_id
+      );
+    }
+  }
+
   const resumen = construirResumenSostenedor({
     entradas: entradasFinales,
     catalogo,
@@ -635,6 +682,11 @@ app.post('/auditoria/ejecutar', async (c) => {
   }
 
   const { perfil, anio_escolar, utm_referencia_clp, documentos } = parsed.data;
+
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), perfil.id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
 
   // Control de cuota diaria Gemini en D1 (MAX_AI_RUNS_PER_DAY)
   const cuota = await verificarYConsumirCuotaIA(c.env?.DB, c.env?.MAX_AI_RUNS_PER_DAY);
@@ -974,6 +1026,31 @@ app.patch('/hallazgos/:hallazgoId/estado', async (c) => {
   const estado = estadoParsed.data;
   const resueltoInt = estado === 'RESUELTO' ? 1 : 0;
 
+  let establecimientoObjetivoId = body.establecimiento_id ?? null;
+  if (c.env?.DB) {
+    try {
+      const ownerRow = await c.env.DB.prepare(
+        `SELECT ae.establecimiento_id
+         FROM hallazgos_coherencia hc
+         JOIN auditorias_coherencia ac ON ac.id = hc.auditoria_id
+         JOIN anios_escolares ae ON ae.id = ac.anio_escolar_id
+         WHERE hc.id = ? LIMIT 1`
+      )
+        .bind(hallazgoId)
+        .first<{ establecimiento_id: string }>();
+      if (ownerRow?.establecimiento_id) {
+        establecimientoObjetivoId = ownerRow.establecimiento_id;
+      }
+    } catch {
+      // Continuar con body.establecimiento_id
+    }
+  }
+
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), establecimientoObjetivoId);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
+
   if (c.env?.DB) {
     try {
       await c.env.DB.prepare(
@@ -1044,6 +1121,10 @@ app.get('/establecimientos/:id/contexto', async (c) => {
 });
 
 app.post('/establecimientos', async (c) => {
+  const sesion = c.get('sesion');
+  if (sesion?.rol === 'DIRECTOR') {
+    return c.json({ error: MENSAJE_PERMISO_DIRECTOR, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
   if (!c.env?.DB) {
     return c.json({ error: 'Binding D1 DB no disponible' }, 503);
   }
@@ -1211,6 +1292,11 @@ app.post('/pme/acciones', async (c) => {
   }
 
   const d = parsed.data;
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), d.establecimiento_id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
+
   const anioEscolarId = await obtenerAnioEscolarId(c.env.DB, d.establecimiento_id, d.anio_escolar);
   if (!anioEscolarId) {
     return c.json(
@@ -1292,6 +1378,11 @@ app.patch('/pme/acciones/:id/avance', async (c) => {
     return c.json({ error: 'Acción PME no encontrada en D1' }, 404);
   }
 
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), accRow.establecimiento_id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
+
   const hitoId = `hito-${crypto.randomUUID().slice(0, 10)}`;
   await c.env.DB.prepare(
     `INSERT INTO pme_hitos_monitoreo (id, accion_id, periodo, fecha_registro, avance_fisico_pct, monto_ejecutado_acumulado_clp, justificacion_desviacion)
@@ -1347,6 +1438,10 @@ app.post('/protocolos', async (c) => {
   }
 
   const d = parsed.data;
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), d.establecimiento_id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
   if (contienePosiblePiiEnCodigo(d.codigo_caso_anonimo)) {
     return c.json(
       { error: 'Privacidad Ley 21.719: codigo_caso_anonimo no puede contener RUT, correos ni nombres.' },
@@ -1435,6 +1530,10 @@ app.post('/importar/pme', async (c) => {
   }
 
   const { establecimiento_id, anio_escolar, filas } = parsed.data;
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), establecimiento_id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
   const anioEscolarId = await obtenerAnioEscolarId(c.env.DB, establecimiento_id, anio_escolar);
   if (!anioEscolarId) {
     return c.json({ error: 'Registra primero un establecimiento propio en D1 para importar CSV.' }, 404);
@@ -1501,6 +1600,10 @@ app.post('/importar/finanzas', async (c) => {
   }
 
   const { establecimiento_id, anio_escolar, filas } = parsed.data;
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), establecimiento_id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
   const anioEscolarId = await obtenerAnioEscolarId(c.env.DB, establecimiento_id, anio_escolar);
   if (!anioEscolarId) {
     return c.json({ error: 'Registra primero un establecimiento propio en D1 para importar CSV.' }, 404);
@@ -1580,6 +1683,10 @@ app.post('/importar/resultados', async (c) => {
   }
 
   const { establecimiento_id, anio_escolar, eficiencia, resultados } = parsed.data;
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), establecimiento_id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
   if (eficiencia.length === 0 && resultados.length === 0) {
     return c.json({ error: 'Debe enviar filas de eficiencia o resultados de aprendizaje.' }, 422);
   }
@@ -1698,6 +1805,10 @@ app.post('/evidencias', async (c) => {
   }
 
   const d = parsed.data;
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), d.establecimiento_id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
   const evId = `ev-${crypto.randomUUID().slice(0, 10)}`;
 
   try {
@@ -1760,6 +1871,11 @@ app.post('/cierre/sintesis-ia', async (c) => {
       { error: 'Contexto institucional inválido para síntesis de cierre', detalles: ctxParsed.error.flatten() },
       422
     );
+  }
+
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), ctxParsed.data.perfil.id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
   }
 
   const cuota = await verificarYConsumirCuotaIA(c.env?.DB, c.env?.MAX_AI_RUNS_PER_DAY);

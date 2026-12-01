@@ -812,4 +812,37 @@ export const HistorialAuditoriasResponseSchema = z.object({
 });
 export type HistorialAuditoriasResponse = z.infer<typeof HistorialAuditoriasResponseSchema>;
 
+// =============================================================================
+// 10. CONTRATO FASE 4.3: ROLES DE SESIÓN (SOSTENEDOR vs. DIRECTOR)
+// =============================================================================
+
+export const RolSesionSchema = z.enum(['SOSTENEDOR', 'DIRECTOR']);
+export type RolSesion = z.infer<typeof RolSesionSchema>;
+
+export const LoginRequestSchema = z
+  .object({
+    access_code: z.string().min(1, 'Debes ingresar la clave de acceso institucional'),
+    rol: RolSesionSchema.default('SOSTENEDOR'),
+    establecimiento_id: z.string().trim().min(1).nullable().optional(),
+  })
+  .refine(
+    (data) =>
+      data.rol !== 'DIRECTOR' ||
+      Boolean(data.establecimiento_id && data.establecimiento_id.trim().length > 0),
+    {
+      message: 'Debes seleccionar el establecimiento asignado para iniciar sesión como Director.',
+      path: ['establecimiento_id'],
+    }
+  );
+export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+
+export const EstadoSesionSchema = z.object({
+  autenticado: z.boolean(),
+  rol: RolSesionSchema.nullable(),
+  establecimiento_id: z.string().nullable(),
+  modo_fallback_local: z.boolean().optional(),
+});
+export type EstadoSesion = z.infer<typeof EstadoSesionSchema>;
+
+
 

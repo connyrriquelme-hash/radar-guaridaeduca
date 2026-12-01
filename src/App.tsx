@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   KeyRound,
   LayoutDashboard,
+  Lock,
   LogOut,
   Moon,
   Radar,
@@ -24,6 +25,7 @@ import type {
   ProtocoloReloj,
   ResumenCierreAnual,
   ResumenSostenedor,
+  RolSesion,
   SintesisCierreAnualGemini,
 } from './shared/contracts/radar-v2-contracts';
 import { evaluarSaludInstitucional } from './shared/engine/evaluador-institucional';
@@ -45,7 +47,10 @@ import { CierreAnualPME } from './components/CierreAnualPME';
 import { ConsolaSostenedor } from './components/ConsolaSostenedor';
 import { InformeEjecutivoPrint } from './components/InformeEjecutivoPrint';
 import { DossierCierrePrint } from './components/DossierCierrePrint';
-import { ModalAccesoDirectivo } from './components/ModalAccesoDirectivo';
+import {
+  ModalAccesoDirectivo,
+  type OpcionEstablecimientoAcceso,
+} from './components/ModalAccesoDirectivo';
 import { ToastContainer, type ToastItem } from './components/ToastContainer';
 import {
   buscarNormaPorReferencia,
@@ -98,8 +103,10 @@ export function App() {
   const [cargandoSostenedor, setCargandoSostenedor] = useState(false);
   const [modoImpresion, setModoImpresion] = useState<ModoImpresion>('informe_ejecutivo');
 
-  // Estado de sesión directiva (HMAC cookie HttpOnly) y motor IA activo
+  // Estado de sesión directiva (HMAC cookie HttpOnly) con roles y motor IA activo
   const [autenticado, setAutenticado] = useState(false);
+  const [rolSesion, setRolSesion] = useState<RolSesion | null>(null);
+  const [establecimientoSesionId, setEstablecimientoSesionId] = useState<string | null>(null);
   const [modoFallbackLocal, setModoFallbackLocal] = useState(true);
   const [modalAuthAbierto, setModalAuthAbierto] = useState(false);
   const [motorIaInfo, setMotorIaInfo] = useState<{
@@ -155,12 +162,25 @@ export function App() {
 
     fetch('/api/auth/estado')
       .then((r) => (r.ok ? r.json() : null))
-      .then((json: { autenticado?: boolean; modo_fallback_local?: boolean } | null) => {
-        if (json) {
-          setAutenticado(Boolean(json.autenticado));
-          setModoFallbackLocal(Boolean(json.modo_fallback_local));
+      .then(
+        (
+          json: {
+            autenticado?: boolean;
+            rol?: RolSesion | null;
+            establecimiento_id?: string | null;
+            modo_fallback_local?: boolean;
+          } | null
+        ) => {
+          if (json) {
+            setAutenticado(Boolean(json.autenticado));
+            setRolSesion(json.autenticado ? (json.rol ?? 'SOSTENEDOR') : null);
+            setEstablecimientoSesionId(
+              json.autenticado && json.rol === 'DIRECTOR' ? (json.establecimiento_id ?? null) : null
+            );
+            setModoFallbackLocal(Boolean(json.modo_fallback_local));
+          }
         }
-      })
+      )
       .catch(() => {});
 
     fetch('/api/establecimientos')
@@ -218,7 +238,69 @@ export function App() {
     };
   }, [modoReal, colegioRealId, demoSeleccionada, mesEscolar]);
 
-  // Cargar resumen consolidado de Sostenedor / SLEP sincronizado con Mes Escolar 2026
+  const esDirectorBloqueado =
+    autenticado && rolSesion === 'DIRECTOR' && Boolean(establecimientoSesionId);
+
+  const establecimientosAcceso = useMemo<OpcionEstablecimientoAcceso[]>(() => {
+    const lista: OpcionEstablecimientoAcceso[] = [];
+    const vistos = new Set<string>();
+    for (const c of colegiosReales) {
+      vistos.add(c.id);
+      lista.push({
+        id: c.id,
+        rbd: c.rbd,
+        dv_rbd: c.dv_rbd,
+        nombre: c.nombre,
+        origen: 'd1',
+      });
+    }
+    for (const entry of construirCohorteRedDemo(mesEscolar)) {
+      if (!vistos.has(entry.contexto.perfil.id)) {
+        vistos.add(entry.contexto.perfil.id);
+        lista.push({
+          id: entry.contexto.perfil.id,
+          rbd: entry.contexto.perfil.rbd,
+          dv_rbd: entry.contexto.perfil.dv_rbd,
+          nombre: entry.contexto.perfil.nombre,
+          origen: 'demo',
+        });
+      }
+    }
+    return lista;
+  }, [colegiosReales, mesEscolar]);
+
+  const estabDirectorAsignado = useMemo(() => {
+    if (!esDirectorBloqueado || !establecimientoSesionId) return null;
+    return establecimientosAcceso.find((e) => e.id === establecimientoSesionId) ?? null;
+  }, [esDirectorBloqueado, establecimientoSesionId, establecimientosAcceso]);
+
+  // Fijar contexto al establecimiento asignado cuando la sesión es DIRECTOR
+  useEffect(() => {
+    if (!esDirectorBloqueado || !establecimientoSesionId) return;
+    const realMatch = colegiosReales.find((c) => c.id === establecimientoSesionId);
+    if (realMatch) {
+      setModoReal(true);
+      setColegioRealId(realMatch.id);
+      return;
+    }
+    const demoMatch = construirCohorteRedDemo(mesEscolar).find(
+      (entry) => entry.contexto.perfil.id === establecimientoSesionId
+    );
+    if (demoMatch) {
+      setModoReal(false);
+      const dep = demoMatch.contexto.perfil.dependencia;
+      if (
+        dep === 'MUNICIPAL_SLEP' ||
+        dep === 'PARTICULAR_SUBVENCIONADO' ||
+        dep === 'PARTICULAR_PAGADO'
+      ) {
+        setDemoSeleccionada(dep);
+      }
+      setContextoDemoOverride(demoMatch.contexto);
+    }
+  }, [esDirectorBloqueado, establecimientoSesionId, colegiosReales, mesEscolar]);
+
+  // Cargar resumen consolidado de Sostenedor / SLEP sincronizado con Mes Escolar 2026 y rol
   useEffect(() => {
     let cancelado = false;
     async function cargarRed() {
@@ -232,8 +314,13 @@ export function App() {
         }
       } catch {
         if (!cancelado) {
+          const cohorte = construirCohorteRedDemo(mesEscolar);
+          const entradas =
+            esDirectorBloqueado && establecimientoSesionId
+              ? cohorte.filter((e) => e.contexto.perfil.id === establecimientoSesionId)
+              : cohorte;
           const fallback = construirResumenSostenedor({
-            entradas: construirCohorteRedDemo(mesEscolar),
+            entradas: entradas.length > 0 ? entradas : cohorte,
             catalogo: CATALOGO_NORMATIVO_CL_2026,
             mesEscolar,
             modoDatos: 'demo',
@@ -248,7 +335,7 @@ export function App() {
     return () => {
       cancelado = true;
     };
-  }, [mesEscolar, colegiosReales.length]);
+  }, [mesEscolar, colegiosReales.length, autenticado, rolSesion, establecimientoSesionId, esDirectorBloqueado]);
 
   const contextoActivo = useMemo<ContextoEvaluacionInstitucional>(() => {
     if (modoReal && contextoReal) {
@@ -342,6 +429,8 @@ export function App() {
   const cerrarSesion = async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setAutenticado(false);
+    setRolSesion(null);
+    setEstablecimientoSesionId(null);
     notificar('Sesión directiva cerrada', 'info');
   };
 
@@ -357,6 +446,13 @@ export function App() {
   };
 
   const manejarSeleccionDesdeRed = (estab: EstablecimientoRedSnapshot) => {
+    if (esDirectorBloqueado && establecimientoSesionId && estab.id !== establecimientoSesionId) {
+      notificar(
+        'Tu sesión de Director está acotada al establecimiento asignado. Cierra sesión para cambiar de colegio.',
+        'info'
+      );
+      return;
+    }
     if (estab.origen === 'd1') {
       setColegioRealId(estab.id);
       setModoReal(true);
@@ -473,12 +569,18 @@ export function App() {
               <button
                 type="button"
                 onClick={() => void cerrarSesion()}
-                className="flex w-full items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+                title="Cerrar sesión activa"
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
               >
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Sesión Directiva Activa
+                <span className="flex min-w-0 items-center gap-1.5 truncate">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    {rolSesion === 'DIRECTOR'
+                      ? `Sesión Director · RBD ${estabDirectorAsignado?.rbd ?? contextoActivo.perfil.rbd}`
+                      : 'Sesión Sostenedor · Red'}
+                  </span>
                 </span>
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
               </button>
             ) : (
               <button
@@ -503,65 +605,77 @@ export function App() {
             <div className="flex flex-col gap-3 px-4 py-3 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
               {/* Modo Colegio Real vs Modo Demo */}
               <div className="flex flex-wrap items-center gap-2">
-                {colegiosReales.length > 0 && (
-                  <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 p-1 dark:border-emerald-500/35 dark:bg-emerald-500/10">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setModoReal(true);
-                        if (!colegioRealId && colegiosReales[0]) {
-                          setColegioRealId(colegiosReales[0].id);
-                        }
-                      }}
-                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
-                        modoReal
-                          ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#0A0A0E]'
-                          : 'text-emerald-800 dark:text-emerald-300'
-                      }`}
-                    >
-                      <Building2 className="h-3.5 w-3.5" />
-                      Colegio Real (D1)
-                    </button>
-                    {modoReal && (
-                      <select
-                        value={colegioRealId ?? ''}
-                        onChange={(e) => setColegioRealId(e.target.value)}
-                        className="rounded border border-emerald-300 bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] dark:border-emerald-500/30 dark:bg-[#0A0A0E] dark:text-emerald-200"
-                      >
-                        {colegiosReales.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            RBD {c.rbd}-{c.dv_rbd} · {c.nombre}
-                          </option>
-                        ))}
-                      </select>
-                    )}
+                {esDirectorBloqueado ? (
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200">
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" />
+                    <span>
+                      Ámbito Director: RBD {estabDirectorAsignado?.rbd ?? contextoActivo.perfil.rbd} ·{' '}
+                      {estabDirectorAsignado?.nombre ?? contextoActivo.perfil.nombre}
+                    </span>
                   </div>
-                )}
+                ) : (
+                  <>
+                    {colegiosReales.length > 0 && (
+                      <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 p-1 dark:border-emerald-500/35 dark:bg-emerald-500/10">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModoReal(true);
+                            if (!colegioRealId && colegiosReales[0]) {
+                              setColegioRealId(colegiosReales[0].id);
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
+                            modoReal
+                              ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-[#0A0A0E]'
+                              : 'text-emerald-800 dark:text-emerald-300'
+                          }`}
+                        >
+                          <Building2 className="h-3.5 w-3.5" />
+                          Colegio Real (D1)
+                        </button>
+                        {modoReal && (
+                          <select
+                            value={colegioRealId ?? ''}
+                            onChange={(e) => setColegioRealId(e.target.value)}
+                            className="rounded border border-emerald-300 bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] dark:border-emerald-500/30 dark:bg-[#0A0A0E] dark:text-emerald-200"
+                          >
+                            {colegiosReales.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                RBD {c.rbd}-{c.dv_rbd} · {c.nombre}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    )}
 
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Demo:
-                </span>
-                {DEMO_TABS.map((tab) => {
-                  const active = !modoReal && demoSeleccionada === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        setModoReal(false);
-                        setDemoSeleccionada(tab.id);
-                      }}
-                      className={`rounded-lg border px-3 py-1.5 text-left transition-colors duration-150 ${
-                        active
-                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <div className="text-xs font-semibold">{tab.label}</div>
-                      <div className="text-[10px] opacity-80">{tab.sub}</div>
-                    </button>
-                  );
-                })}
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                      Demo:
+                    </span>
+                    {DEMO_TABS.map((tab) => {
+                      const active = !modoReal && demoSeleccionada === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            setModoReal(false);
+                            setDemoSeleccionada(tab.id);
+                          }}
+                          className={`rounded-lg border px-3 py-1.5 text-left transition-colors duration-150 ${
+                            active
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <div className="text-xs font-semibold">{tab.label}</div>
+                          <div className="text-[10px] opacity-80">{tab.sub}</div>
+                        </button>
+                      );
+                    })}
+                  </>
+                )}
               </div>
 
               {/* Selector de Mes Escolar + Conmutador de Tema */}
@@ -655,6 +769,14 @@ export function App() {
               <ConsolaSostenedor
                 resumen={resumenSostenedor}
                 cargando={cargandoSostenedor}
+                sesionDirectorEstablecimiento={
+                  esDirectorBloqueado
+                    ? {
+                        rbd: estabDirectorAsignado?.rbd ?? contextoActivo.perfil.rbd,
+                        nombre: estabDirectorAsignado?.nombre ?? contextoActivo.perfil.nombre,
+                      }
+                    : null
+                }
                 onSeleccionarEstablecimiento={manejarSeleccionDesdeRed}
                 onAbrirNorma={abrirFichaNorma}
                 onNotificar={notificar}
@@ -714,14 +836,27 @@ export function App() {
         </div>
       </div>
 
-      {/* Modal de Acceso Directivo (HMAC Cookie HttpOnly) */}
+      {/* Modal de Acceso Directivo (HMAC Cookie HttpOnly con Roles) */}
       <ModalAccesoDirectivo
         abierto={modalAuthAbierto}
         modoFallbackLocal={modoFallbackLocal}
+        establecimientosDisponibles={establecimientosAcceso}
+        establecimientoPorDefectoId={contextoActivo.perfil.id}
         onCerrar={() => setModalAuthAbierto(false)}
-        onAutenticado={() => {
+        onAutenticado={(sesion) => {
           setAutenticado(true);
-          notificar('Sesión directiva iniciada correctamente');
+          setRolSesion(sesion.rol);
+          setEstablecimientoSesionId(sesion.establecimiento_id);
+          if (sesion.rol === 'DIRECTOR') {
+            const match = establecimientosAcceso.find((e) => e.id === sesion.establecimiento_id);
+            notificar(
+              match
+                ? `Sesión Director iniciada · RBD ${match.rbd} (${match.nombre})`
+                : 'Sesión Director iniciada'
+            );
+          } else {
+            notificar('Sesión Sostenedor / SLEP iniciada (Red Completa)');
+          }
         }}
       />
 

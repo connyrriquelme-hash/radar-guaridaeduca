@@ -9,6 +9,7 @@ import {
   Download,
   Gauge,
   Loader2,
+  Lock,
   Search,
   ShieldAlert,
   TrendingUp,
@@ -24,6 +25,7 @@ import { DEPENDENCIA_LABELS, SEVERIDAD_SIE_STYLES, formatClp } from './formatter
 interface ConsolaSostenedorProps {
   resumen: ResumenSostenedor | null;
   cargando: boolean;
+  sesionDirectorEstablecimiento?: { rbd: number; nombre: string } | null;
   onSeleccionarEstablecimiento: (estab: EstablecimientoRedSnapshot) => void;
   onAbrirNorma: (codigoNorma: string) => void;
   onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
@@ -279,6 +281,7 @@ function MatrizRiesgoRedSVG({
 export function ConsolaSostenedor({
   resumen,
   cargando,
+  sesionDirectorEstablecimiento,
   onSeleccionarEstablecimiento,
   onAbrirNorma,
   onNotificar,
@@ -361,6 +364,19 @@ export function ConsolaSostenedor({
 
   return (
     <div className="space-y-6">
+      {sesionDirectorEstablecimiento && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200 print:hidden">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+          <div>
+            <strong className="font-semibold">Vista acotada por rol Dirección:</strong> tu sesión está vinculada exclusivamente a{' '}
+            <strong className="font-semibold">
+              {sesionDirectorEstablecimiento.nombre} (RBD {sesionDirectorEstablecimiento.rbd})
+            </strong>
+            . El resto de la red del sostenedor permanece protegido.
+          </div>
+        </div>
+      )}
+
       {/* 1. Encabezado Ejecutivo */}
       <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

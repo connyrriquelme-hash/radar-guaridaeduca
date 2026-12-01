@@ -1,5 +1,6 @@
 import type { Context, Next } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
+import type { RolSesion } from '../../src/shared/contracts/radar-v2-contracts';
 
 export interface AuthEnv {
   DB?: D1Database;
@@ -8,8 +9,19 @@ export interface AuthEnv {
   GROQ_MAX_CHARS?: string;
   GEMINI_API_KEY?: string;
   RADAR_ACCESS_CODE?: string;
+  RADAR_DIRECTOR_CODE?: string;
   SESSION_SECRET?: string;
   MAX_AI_RUNS_PER_DAY?: string;
+}
+
+export interface SesionAutenticada {
+  rol: RolSesion;
+  establecimiento_id: string | null;
+  exp?: number;
+}
+
+export interface AuthVariables {
+  sesion?: SesionAutenticada;
 }
 
 const COOKIE_NAME = 'radar_session';
@@ -17,9 +29,17 @@ const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 horas
 const DEV_FALLBACK_CODE = 'GUARIDA-2026';
 const DEV_FALLBACK_SECRET = 'radar-guaridaeduca-local-dev-hmac-secret-2026';
 
+export const MENSAJE_PERMISO_DIRECTOR =
+  'Permiso denegado: tu sesión de Director está acotada al establecimiento asignado';
+
 function getAccessCode(env?: AuthEnv): string {
   const configured = env?.RADAR_ACCESS_CODE?.trim();
   return configured && configured.length > 0 ? configured : DEV_FALLBACK_CODE;
+}
+
+function getDirectorCode(env?: AuthEnv): string {
+  const configured = env?.RADAR_DIRECTOR_CODE?.trim();
+  return configured && configured.length > 0 ? configured : getAccessCode(env);
 }
 
 function getSessionSecret(env?: AuthEnv): string {
@@ -74,9 +94,19 @@ async function firmarHmac(payload: string, secret: string): Promise<string> {
   return toBase64Url(new Uint8Array(sig));
 }
 
-export async function crearTokenSesion(env?: AuthEnv, rol = 'EQUIPO_DIRECTIVO'): Promise<string> {
-  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  const payloadObj = { rol, exp, iat: Math.floor(Date.now() / 1000) };
+export async function crearTokenSesion(
+  env?: AuthEnv,
+  rol: RolSesion = 'SOSTENEDOR',
+  establecimientoId: string | null = null
+): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const exp = now + SESSION_TTL_SECONDS;
+  const payloadObj = {
+    rol,
+    establecimiento_id: rol === 'DIRECTOR' ? establecimientoId : null,
+    exp,
+    iat: now,
+  };
   const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payloadObj)));
   const firma = await firmarHmac(payloadB64, getSessionSecret(env));
   return `${payloadB64}.${firma}`;
@@ -85,7 +115,12 @@ export async function crearTokenSesion(env?: AuthEnv, rol = 'EQUIPO_DIRECTIVO'):
 export async function verificarTokenSesion(
   token: string | undefined,
   env?: AuthEnv
-): Promise<{ valido: boolean; rol?: string; exp?: number }> {
+): Promise<{
+  valido: boolean;
+  rol?: RolSesion;
+  establecimiento_id?: string | null;
+  exp?: number;
+}> {
   if (!token || !token.includes('.')) return { valido: false };
   const [payloadB64, firmaRecibida] = token.split('.');
   if (!payloadB64 || !firmaRecibida) return { valido: false };
@@ -99,10 +134,33 @@ export async function verificarTokenSesion(
   if (!bytes) return { valido: false };
 
   try {
-    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as { rol?: string; exp?: number };
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as {
+      rol?: string;
+      establecimiento_id?: string | null;
+      exp?: number;
+    };
     const now = Math.floor(Date.now() / 1000);
     if (!parsed.exp || parsed.exp < now) return { valido: false };
-    return { valido: true, rol: parsed.rol ?? 'EQUIPO_DIRECTIVO', exp: parsed.exp };
+
+    // Retrocompatibilidad con cookies previas ('EQUIPO_DIRECTIVO' -> 'SOSTENEDOR')
+    const rolNormalizado: RolSesion = parsed.rol === 'DIRECTOR' ? 'DIRECTOR' : 'SOSTENEDOR';
+    const estabId =
+      rolNormalizado === 'DIRECTOR'
+        ? typeof parsed.establecimiento_id === 'string' && parsed.establecimiento_id.trim().length > 0
+          ? parsed.establecimiento_id.trim()
+          : null
+        : null;
+
+    if (rolNormalizado === 'DIRECTOR' && !estabId) {
+      return { valido: false };
+    }
+
+    return {
+      valido: true,
+      rol: rolNormalizado,
+      establecimiento_id: estabId,
+      exp: parsed.exp,
+    };
   } catch {
     return { valido: false };
   }
@@ -136,19 +194,36 @@ export function construirClearCookieSesion(): string {
   return `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
 }
 
-export function validarCodigoAcceso(codigoIngresado: string, env?: AuthEnv): boolean {
-  const esperado = getAccessCode(env);
+export function validarCodigoAcceso(
+  codigoIngresado: string,
+  env?: AuthEnv,
+  rol: RolSesion = 'SOSTENEDOR'
+): boolean {
+  const esperado = rol === 'DIRECTOR' ? getDirectorCode(env) : getAccessCode(env);
   return timingSafeEqual(codigoIngresado.trim(), esperado);
 }
 
+export function verificarPermisoEstablecimiento(
+  sesion: SesionAutenticada | undefined,
+  establecimientoObjetivoId: string | null | undefined
+): { permitido: true } | { permitido: false; mensaje: string } {
+  if (!sesion || sesion.rol === 'SOSTENEDOR') {
+    return { permitido: true };
+  }
+  if (!establecimientoObjetivoId || establecimientoObjetivoId !== sesion.establecimiento_id) {
+    return { permitido: false, mensaje: MENSAJE_PERMISO_DIRECTOR };
+  }
+  return { permitido: true };
+}
+
 export async function requireAuthMiddleware(
-  c: Context<{ Bindings: AuthEnv }>,
+  c: Context<{ Bindings: AuthEnv; Variables: AuthVariables }>,
   next: Next
 ): Promise<Response | void> {
   const token = leerCookieSesion(c.req.header('Cookie'));
   const verif = await verificarTokenSesion(token, c.env);
 
-  if (!verif.valido) {
+  if (!verif.valido || !verif.rol) {
     return c.json(
       {
         error: 'Acceso directivo requerido. Ingresa la clave de acceso institucional para operar sobre D1 o Gemini.',
@@ -157,6 +232,12 @@ export async function requireAuthMiddleware(
       401
     );
   }
+
+  c.set('sesion', {
+    rol: verif.rol,
+    establecimiento_id: verif.establecimiento_id ?? null,
+    exp: verif.exp,
+  });
 
   await next();
 }
