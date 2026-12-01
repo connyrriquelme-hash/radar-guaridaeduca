@@ -4,10 +4,12 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { z } from 'zod';
 import {
   ActualizarAvanceAccionSchema,
+  ActualizarUsuarioInstitucionalSchema,
   ContextoEvaluacionInstitucionalSchema,
   CrearAccionPmeSchema,
   CrearEvidenciaSchema,
   CrearProtocoloSchema,
+  CrearUsuarioInstitucionalSchema,
   CsvAccionPmeRowSchema,
   CsvEficienciaInternaRowSchema,
   CsvMovimientoFinancieroRowSchema,
@@ -24,6 +26,7 @@ import {
   type ObligacionNormativa,
   type PerfilEstablecimiento,
   type ProtocoloReloj,
+  type RolSesion,
 } from '../../src/shared/contracts/radar-v2-contracts';
 import {
   evaluarSaludInstitucional,
@@ -62,16 +65,21 @@ import {
   construirSetCookieSesion,
   crearTokenSesion,
   esModoFallbackLocal,
+  LEGACY_USUARIO_EMAIL,
+  LEGACY_USUARIO_ID,
   leerCookieSesion,
   MENSAJE_PERMISO_DIRECTOR,
   requireAuthMiddleware,
+  requireSostenedorMiddleware,
   validarCodigoAcceso,
   verificarPermisoEstablecimiento,
   verificarTokenSesion,
   verificarYConsumirCuotaIA,
   type AuthEnv,
   type AuthVariables,
+  type SesionAutenticada,
 } from '../middleware/auth';
+import { hashPassword, verifyPassword } from '../utils/password';
 
 type Bindings = AuthEnv;
 
@@ -141,6 +149,49 @@ async function registrarAuditLog(
       .run();
   } catch {
     // Nunca romper una operación principal si D1 aún no fue inicializado
+  }
+}
+
+async function registrarBitacora(
+  db: D1Database | undefined,
+  sesion: SesionAutenticada | undefined,
+  params: {
+    accion: string;
+    entidad: string;
+    entidad_id?: string | null;
+    establecimiento_id?: string | null;
+    detalle?: Record<string, unknown> | null;
+  }
+): Promise<void> {
+  if (!db) return;
+  try {
+    const id = `bit-${crypto.randomUUID().slice(0, 12)}`;
+    const usuarioId = sesion?.usuario_id ?? LEGACY_USUARIO_ID;
+    const usuarioEmail = sesion?.email ?? LEGACY_USUARIO_EMAIL;
+    const rol = sesion?.rol ?? 'SOSTENEDOR';
+    const detalleJson = params.detalle ? JSON.stringify(params.detalle).slice(0, 1500) : null;
+
+    await db
+      .prepare(
+        `INSERT INTO bitacora_cambios (
+          id, usuario_id, usuario_email, rol, establecimiento_id,
+          accion, entidad, entidad_id, detalle_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        id,
+        usuarioId,
+        usuarioEmail,
+        rol,
+        params.establecimiento_id ?? sesion?.establecimiento_id ?? null,
+        params.accion,
+        params.entidad,
+        params.entidad_id ?? null,
+        detalleJson
+      )
+      .run();
+  } catch {
+    // Nunca romper la operación principal si falla la bitácora o falta la migración 0005
   }
 }
 
@@ -371,7 +422,7 @@ async function construirContextoDesdeD1(
 const app = new Hono<{ Bindings: Bindings; Variables: AuthVariables }>().basePath('/api');
 
 // =============================================================================
-// 0. AUTENTICACIÓN DIRECTIVA CON ROLES (COOKIE HttpOnly HMAC-SHA256)
+// 0. AUTENTICACIÓN HÍBRIDA MULTI-TENANT + CLAVE MAESTRA (COOKIE HttpOnly HMAC)
 // =============================================================================
 
 async function responderEstadoSesion(c: {
@@ -383,6 +434,8 @@ async function responderEstadoSesion(c: {
   const verif = await verificarTokenSesion(token, c.env);
   return c.json({
     autenticado: verif.valido,
+    usuario_id: verif.valido ? (verif.usuario_id ?? LEGACY_USUARIO_ID) : null,
+    email: verif.valido ? (verif.email ?? LEGACY_USUARIO_EMAIL) : null,
     rol: verif.valido ? (verif.rol ?? null) : null,
     establecimiento_id: verif.valido ? (verif.establecimiento_id ?? null) : null,
     modo_fallback_local: esModoFallbackLocal(c.env),
@@ -407,19 +460,123 @@ app.post('/auth/login', async (c) => {
     return c.json({ error: firstIssue, detalles: parsed.error.flatten() }, 422);
   }
 
+  const isHttps = c.req.url.startsWith('https://');
+
+  // Modo 1: Autenticación Multi-Tenant D1 ({ email, password })
+  if ('email' in parsed.data) {
+    if (!c.env?.DB) {
+      return c.json({ error: 'Base institucional D1 no disponible para acceso por usuario.' }, 503);
+    }
+
+    const emailNormalizado = parsed.data.email.trim().toLowerCase();
+    const userRow = await c.env.DB.prepare(
+      `SELECT id, email, nombre_completo, rol, establecimiento_id, password_hash, activo
+       FROM usuarios_institucionales
+       WHERE email = ? LIMIT 1`
+    )
+      .bind(emailNormalizado)
+      .first<{
+        id: string;
+        email: string;
+        nombre_completo: string;
+        rol: RolSesion;
+        establecimiento_id: string | null;
+        password_hash: string;
+        activo: number;
+      }>();
+
+    if (!userRow || userRow.activo !== 1) {
+      return c.json({ error: 'Credenciales institucionales inválidas o cuenta desactivada.' }, 401);
+    }
+
+    const passwordOk = await verifyPassword(parsed.data.password, userRow.password_hash);
+    if (!passwordOk) {
+      return c.json({ error: 'Credenciales institucionales inválidas o cuenta desactivada.' }, 401);
+    }
+
+    const estabAsignado = userRow.rol === 'DIRECTOR' ? userRow.establecimiento_id : null;
+    if (userRow.rol === 'DIRECTOR' && !estabAsignado) {
+      return c.json(
+        { error: 'La cuenta de Dirección no tiene un establecimiento asignado. Contacta al Sostenedor.' },
+        403
+      );
+    }
+
+    await c.env.DB.prepare(
+      `UPDATE usuarios_institucionales SET ultimo_acceso = datetime('now') WHERE id = ?`
+    )
+      .bind(userRow.id)
+      .run()
+      .catch(() => {});
+
+    const token = await crearTokenSesion(c.env, userRow.rol, estabAsignado, {
+      usuario_id: userRow.id,
+      email: userRow.email,
+    });
+    c.header('Set-Cookie', construirSetCookieSesion(token, isHttps));
+
+    await registrarBitacora(
+      c.env.DB,
+      {
+        usuario_id: userRow.id,
+        email: userRow.email,
+        rol: userRow.rol,
+        establecimiento_id: estabAsignado,
+      },
+      {
+        accion: 'LOGIN',
+        entidad: 'usuario',
+        entidad_id: userRow.id,
+        establecimiento_id: estabAsignado,
+        detalle: { modo: 'multitenant_d1' },
+      }
+    );
+
+    return c.json({
+      ok: true,
+      autenticado: true,
+      usuario_id: userRow.id,
+      email: userRow.email,
+      rol: userRow.rol,
+      establecimiento_id: estabAsignado,
+    });
+  }
+
+  // Modo 2: Clave Maestra retrocompatible ({ access_code, rol?, establecimiento_id? })
   const { access_code, rol, establecimiento_id } = parsed.data;
   if (!validarCodigoAcceso(access_code, c.env, rol)) {
     return c.json({ error: 'Clave de acceso institucional incorrecta.' }, 401);
   }
 
   const estabAsignado = rol === 'DIRECTOR' ? (establecimiento_id ?? null) : null;
-  const token = await crearTokenSesion(c.env, rol, estabAsignado);
-  const isHttps = c.req.url.startsWith('https://');
+  const token = await crearTokenSesion(c.env, rol, estabAsignado, {
+    usuario_id: LEGACY_USUARIO_ID,
+    email: LEGACY_USUARIO_EMAIL,
+  });
   c.header('Set-Cookie', construirSetCookieSesion(token, isHttps));
+
+  await registrarBitacora(
+    c.env?.DB,
+    {
+      usuario_id: LEGACY_USUARIO_ID,
+      email: LEGACY_USUARIO_EMAIL,
+      rol,
+      establecimiento_id: estabAsignado,
+    },
+    {
+      accion: 'LOGIN',
+      entidad: 'usuario',
+      entidad_id: LEGACY_USUARIO_ID,
+      establecimiento_id: estabAsignado,
+      detalle: { modo: 'clave_maestra' },
+    }
+  );
 
   return c.json({
     ok: true,
     autenticado: true,
+    usuario_id: LEGACY_USUARIO_ID,
+    email: LEGACY_USUARIO_EMAIL,
     rol,
     establecimiento_id: estabAsignado,
   });
@@ -427,7 +584,294 @@ app.post('/auth/login', async (c) => {
 
 app.post('/auth/logout', (c) => {
   c.header('Set-Cookie', construirClearCookieSesion());
-  return c.json({ ok: true, autenticado: false, rol: null, establecimiento_id: null });
+  return c.json({
+    ok: true,
+    autenticado: false,
+    usuario_id: null,
+    email: null,
+    rol: null,
+    establecimiento_id: null,
+  });
+});
+
+// Protección administrativa exclusiva para rol SOSTENEDOR (Fase 5.1)
+app.use('/admin/*', requireSostenedorMiddleware);
+
+app.get('/admin/usuarios', async (c) => {
+  if (!c.env?.DB) {
+    return c.json({ error: 'Binding D1 DB no disponible' }, 503);
+  }
+
+  try {
+    const res = await c.env.DB.prepare(
+      `SELECT id, email, nombre_completo, rol, establecimiento_id, activo, ultimo_acceso, creado_en, actualizado_en
+       FROM usuarios_institucionales
+       ORDER BY creado_en DESC`
+    ).all<{
+      id: string;
+      email: string;
+      nombre_completo: string;
+      rol: RolSesion;
+      establecimiento_id: string | null;
+      activo: number;
+      ultimo_acceso: string | null;
+      creado_en: string;
+      actualizado_en: string;
+    }>();
+
+    const usuarios = (res.results ?? []).map((u) => ({
+      id: u.id,
+      email: u.email,
+      nombre_completo: u.nombre_completo,
+      rol: u.rol,
+      establecimiento_id: u.establecimiento_id,
+      activo: Boolean(u.activo),
+      ultimo_acceso: u.ultimo_acceso,
+      creado_en: u.creado_en,
+      actualizado_en: u.actualizado_en,
+    }));
+
+    return c.json({ ok: true, usuarios });
+  } catch {
+    return c.json(
+      { error: 'La tabla usuarios_institucionales no está disponible. Aplica la migración 0005 en D1.' },
+      503
+    );
+  }
+});
+
+app.post('/admin/usuarios', async (c) => {
+  if (!c.env?.DB) {
+    return c.json({ error: 'Binding D1 DB no disponible' }, 503);
+  }
+
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: 'Cuerpo JSON inválido' }, 400);
+  }
+
+  const parsed = CrearUsuarioInstitucionalSchema.safeParse(body);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message ?? 'Datos de usuario inválidos.';
+    return c.json({ error: firstIssue, detalles: parsed.error.flatten() }, 422);
+  }
+
+  const d = parsed.data;
+  const emailNormalizado = d.email.trim().toLowerCase();
+  const estabId = d.rol === 'DIRECTOR' ? (d.establecimiento_id ?? null) : null;
+  const userId = `usr-${crypto.randomUUID().slice(0, 12)}`;
+  const passwordHash = await hashPassword(d.password);
+
+  try {
+    await c.env.DB.prepare(
+      `INSERT INTO usuarios_institucionales (
+        id, email, nombre_completo, rol, establecimiento_id, password_hash, activo
+      ) VALUES (?, ?, ?, ?, ?, ?, 1)`
+    )
+      .bind(userId, emailNormalizado, d.nombre_completo, d.rol, estabId, passwordHash)
+      .run();
+
+    await registrarBitacora(c.env.DB, c.get('sesion'), {
+      accion: 'CREAR_USUARIO',
+      entidad: 'usuario',
+      entidad_id: userId,
+      establecimiento_id: estabId,
+      detalle: { email: emailNormalizado, rol: d.rol },
+    });
+
+    const creado = await c.env.DB.prepare(
+      `SELECT id, email, nombre_completo, rol, establecimiento_id, activo, ultimo_acceso, creado_en, actualizado_en
+       FROM usuarios_institucionales WHERE id = ? LIMIT 1`
+    )
+      .bind(userId)
+      .first<{
+        id: string;
+        email: string;
+        nombre_completo: string;
+        rol: RolSesion;
+        establecimiento_id: string | null;
+        activo: number;
+        ultimo_acceso: string | null;
+        creado_en: string;
+        actualizado_en: string;
+      }>();
+
+    return c.json(
+      {
+        ok: true,
+        usuario: creado
+          ? { ...creado, activo: Boolean(creado.activo) }
+          : {
+              id: userId,
+              email: emailNormalizado,
+              nombre_completo: d.nombre_completo,
+              rol: d.rol,
+              establecimiento_id: estabId,
+              activo: true,
+              ultimo_acceso: null,
+            },
+      },
+      201
+    );
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.toLowerCase().includes('unique')) {
+      return c.json({ error: `Ya existe un usuario registrado con el correo ${emailNormalizado}.` }, 409);
+    }
+    return c.json({ error: 'No se pudo crear el usuario institucional en D1.' }, 500);
+  }
+});
+
+app.patch('/admin/usuarios/:id', async (c) => {
+  if (!c.env?.DB) {
+    return c.json({ error: 'Binding D1 DB no disponible' }, 503);
+  }
+
+  const userId = c.req.param('id');
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: 'Cuerpo JSON inválido' }, 400);
+  }
+
+  const parsed = ActualizarUsuarioInstitucionalSchema.safeParse(body);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message ?? 'Datos de actualización inválidos.';
+    return c.json({ error: firstIssue, detalles: parsed.error.flatten() }, 422);
+  }
+
+  const existente = await c.env.DB.prepare(
+    `SELECT id, email, nombre_completo, rol, establecimiento_id, activo
+     FROM usuarios_institucionales WHERE id = ? LIMIT 1`
+  )
+    .bind(userId)
+    .first<{
+      id: string;
+      email: string;
+      nombre_completo: string;
+      rol: RolSesion;
+      establecimiento_id: string | null;
+      activo: number;
+    }>();
+
+  if (!existente) {
+    return c.json({ error: 'Usuario institucional no encontrado.' }, 404);
+  }
+
+  const d = parsed.data;
+  const nuevoActivo = d.activo !== undefined ? (d.activo ? 1 : 0) : existente.activo;
+  const nuevoNombre = d.nombre_completo ?? existente.nombre_completo;
+  const nuevoEstab =
+    existente.rol === 'SOSTENEDOR'
+      ? null
+      : d.establecimiento_id !== undefined
+        ? d.establecimiento_id
+        : existente.establecimiento_id;
+
+  if (existente.rol === 'DIRECTOR' && !nuevoEstab) {
+    return c.json(
+      { error: 'Un usuario con rol DIRECTOR debe mantener un establecimiento_id asignado.' },
+      422
+    );
+  }
+
+  if (d.password) {
+    const nuevoHash = await hashPassword(d.password);
+    await c.env.DB.prepare(
+      `UPDATE usuarios_institucionales
+       SET activo = ?, nombre_completo = ?, establecimiento_id = ?, password_hash = ?, actualizado_en = datetime('now')
+       WHERE id = ?`
+    )
+      .bind(nuevoActivo, nuevoNombre, nuevoEstab, nuevoHash, userId)
+      .run();
+  } else {
+    await c.env.DB.prepare(
+      `UPDATE usuarios_institucionales
+       SET activo = ?, nombre_completo = ?, establecimiento_id = ?, actualizado_en = datetime('now')
+       WHERE id = ?`
+    )
+      .bind(nuevoActivo, nuevoNombre, nuevoEstab, userId)
+      .run();
+  }
+
+  await registrarBitacora(c.env.DB, c.get('sesion'), {
+    accion: 'ACTUALIZAR_USUARIO',
+    entidad: 'usuario',
+    entidad_id: userId,
+    establecimiento_id: nuevoEstab,
+    detalle: {
+      email: existente.email,
+      activo: Boolean(nuevoActivo),
+      rotacion_password: Boolean(d.password),
+      establecimiento_id: nuevoEstab,
+    },
+  });
+
+  const actualizado = await c.env.DB.prepare(
+    `SELECT id, email, nombre_completo, rol, establecimiento_id, activo, ultimo_acceso, creado_en, actualizado_en
+     FROM usuarios_institucionales WHERE id = ? LIMIT 1`
+  )
+    .bind(userId)
+    .first<{
+      id: string;
+      email: string;
+      nombre_completo: string;
+      rol: RolSesion;
+      establecimiento_id: string | null;
+      activo: number;
+      ultimo_acceso: string | null;
+      creado_en: string;
+      actualizado_en: string;
+    }>();
+
+  return c.json({
+    ok: true,
+    usuario: actualizado ? { ...actualizado, activo: Boolean(actualizado.activo) } : null,
+  });
+});
+
+app.get('/admin/bitacora', async (c) => {
+  if (!c.env?.DB) {
+    return c.json({ error: 'Binding D1 DB no disponible' }, 503);
+  }
+
+  const establecimientoId = c.req.query('establecimiento_id')?.trim() || null;
+  const limitRaw = Number(c.req.query('limit') ?? 50);
+  const limit = Number.isInteger(limitRaw) ? Math.min(200, Math.max(1, limitRaw)) : 50;
+
+  try {
+    const res = establecimientoId
+      ? await c.env.DB.prepare(
+          `SELECT id, usuario_id, usuario_email, rol, establecimiento_id, accion, entidad, entidad_id, detalle_json, creado_en
+           FROM bitacora_cambios
+           WHERE establecimiento_id = ?
+           ORDER BY creado_en DESC
+           LIMIT ?`
+        )
+          .bind(establecimientoId, limit)
+          .all()
+      : await c.env.DB.prepare(
+          `SELECT id, usuario_id, usuario_email, rol, establecimiento_id, accion, entidad, entidad_id, detalle_json, creado_en
+           FROM bitacora_cambios
+           ORDER BY creado_en DESC
+           LIMIT ?`
+        )
+          .bind(limit)
+          .all();
+
+    return c.json({
+      ok: true,
+      registros: res.results ?? [],
+    });
+  } catch {
+    return c.json(
+      { error: 'La tabla bitacora_cambios no está disponible. Aplica la migración 0005 en D1.' },
+      503
+    );
+  }
 });
 
 // Protección de rutas que escriben en D1 o consumen Gemini API
@@ -817,6 +1261,19 @@ app.post('/auditoria/ejecutar', async (c) => {
       }
     }
 
+    await registrarBitacora(c.env?.DB, c.get('sesion'), {
+      accion: 'EJECUTAR_AUDITORIA',
+      entidad: 'auditoria',
+      entidad_id: auditoriaId,
+      establecimiento_id: perfil.id,
+      detalle: {
+        proveedor: proveedorIaUsado,
+        coherencia_global: auditoriaIa.puntaje_coherencia_global,
+        exposicion_utm_max: utmMaxTotal,
+        hallazgos_count: hallazgosConId.length,
+      },
+    });
+
     return c.json({
       ok: true,
       auditoria_id: auditoriaId,
@@ -1073,6 +1530,14 @@ app.patch('/hallazgos/:hallazgoId/estado', async (c) => {
     }
   }
 
+  await registrarBitacora(c.env?.DB, c.get('sesion'), {
+    accion: 'ACTUALIZAR_HALLAZGO',
+    entidad: 'hallazgo',
+    entidad_id: hallazgoId,
+    establecimiento_id: establecimientoObjetivoId,
+    detalle: { estado_resolucion: estado },
+  });
+
   return c.json({ ok: true, hallazgo_id: hallazgoId, estado_resolucion: estado });
 });
 
@@ -1256,6 +1721,18 @@ app.post('/establecimientos', async (c) => {
       },
     });
 
+    await registrarBitacora(db, c.get('sesion'), {
+      accion: 'CREAR_ESTABLECIMIENTO',
+      entidad: 'establecimiento',
+      entidad_id: establecimientoId,
+      establecimiento_id: establecimientoId,
+      detalle: {
+        rbd: perfil.rbd,
+        nombre: perfil.nombre,
+        dependencia: perfil.dependencia,
+      },
+    });
+
     const contexto = await construirContextoDesdeD1(db, establecimientoId, 9);
     const evaluacion = contexto ? evaluarSaludInstitucional(contexto, catalogo) : null;
 
@@ -1345,6 +1822,14 @@ app.post('/pme/acciones', async (c) => {
     detalle: { codigo_accion: d.codigo_accion, presupuesto_planificado_clp: d.presupuesto_planificado_clp },
   });
 
+  await registrarBitacora(c.env.DB, c.get('sesion'), {
+    accion: 'CREAR_ACCION_PME',
+    entidad: 'accion_pme',
+    entidad_id: accionId,
+    establecimiento_id: d.establecimiento_id,
+    detalle: { codigo_accion: d.codigo_accion, dimension: d.dimension },
+  });
+
   return c.json({ ok: true, id: accionId }, 201);
 });
 
@@ -1416,6 +1901,17 @@ app.patch('/pme/acciones/:id/avance', async (c) => {
       periodo: d.periodo,
       porcentaje_implementacion_actual: d.porcentaje_implementacion_actual,
       monto_ejecutado_acumulado_clp: d.monto_ejecutado_acumulado_clp,
+    },
+  });
+
+  await registrarBitacora(c.env.DB, c.get('sesion'), {
+    accion: 'ACTUALIZAR_ACCION_PME',
+    entidad: 'accion_pme',
+    entidad_id: accionId,
+    establecimiento_id: accRow.establecimiento_id,
+    detalle: {
+      periodo: d.periodo,
+      porcentaje_implementacion_actual: d.porcentaje_implementacion_actual,
     },
   });
 

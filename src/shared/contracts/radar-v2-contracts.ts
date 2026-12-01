@@ -819,7 +819,13 @@ export type HistorialAuditoriasResponse = z.infer<typeof HistorialAuditoriasResp
 export const RolSesionSchema = z.enum(['SOSTENEDOR', 'DIRECTOR']);
 export type RolSesion = z.infer<typeof RolSesionSchema>;
 
-export const LoginRequestSchema = z
+export const LoginMultiTenantSchema = z.object({
+  email: z.string().trim().email('Ingresa un correo electrónico institucional válido'),
+  password: z.string().min(1, 'Debes ingresar tu contraseña'),
+});
+export type LoginMultiTenant = z.infer<typeof LoginMultiTenantSchema>;
+
+export const LoginClaveMaestraSchema = z
   .object({
     access_code: z.string().min(1, 'Debes ingresar la clave de acceso institucional'),
     rol: RolSesionSchema.default('SOSTENEDOR'),
@@ -834,15 +840,85 @@ export const LoginRequestSchema = z
       path: ['establecimiento_id'],
     }
   );
+export type LoginClaveMaestra = z.infer<typeof LoginClaveMaestraSchema>;
+
+export const LoginRequestSchema = z.union([LoginMultiTenantSchema, LoginClaveMaestraSchema]);
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
 export const EstadoSesionSchema = z.object({
   autenticado: z.boolean(),
+  usuario_id: z.string().nullable(),
+  email: z.string().nullable(),
   rol: RolSesionSchema.nullable(),
   establecimiento_id: z.string().nullable(),
   modo_fallback_local: z.boolean().optional(),
 });
 export type EstadoSesion = z.infer<typeof EstadoSesionSchema>;
+
+// =============================================================================
+// 11. CONTRATO FASE 5.1: GESTIÓN MULTI-TENANT (USUARIOS + BITÁCORA DE CAMBIOS)
+// =============================================================================
+
+export const CrearUsuarioInstitucionalSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email('Correo electrónico inválido'),
+    nombre_completo: z.string().trim().min(3, 'El nombre completo debe tener al menos 3 caracteres').max(120),
+    rol: RolSesionSchema,
+    establecimiento_id: z.string().trim().min(1).nullable().optional(),
+    password: z
+      .string()
+      .min(10, 'La contraseña debe tener al menos 10 caracteres')
+      .max(128, 'La contraseña excede el largo máximo permitido'),
+  })
+  .refine(
+    (data) =>
+      data.rol !== 'DIRECTOR' ||
+      Boolean(data.establecimiento_id && data.establecimiento_id.trim().length > 0),
+    {
+      message: 'Un usuario con rol DIRECTOR debe tener un establecimiento_id asignado.',
+      path: ['establecimiento_id'],
+    }
+  );
+export type CrearUsuarioInstitucional = z.infer<typeof CrearUsuarioInstitucionalSchema>;
+
+export const ActualizarUsuarioInstitucionalSchema = z.object({
+  activo: z.boolean().optional(),
+  establecimiento_id: z.string().trim().min(1).nullable().optional(),
+  nombre_completo: z.string().trim().min(3).max(120).optional(),
+  password: z
+    .string()
+    .min(10, 'La nueva contraseña debe tener al menos 10 caracteres')
+    .max(128)
+    .optional(),
+});
+export type ActualizarUsuarioInstitucional = z.infer<typeof ActualizarUsuarioInstitucionalSchema>;
+
+export const UsuarioInstitucionalPublicoSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  nombre_completo: z.string(),
+  rol: RolSesionSchema,
+  establecimiento_id: z.string().nullable(),
+  activo: z.boolean(),
+  ultimo_acceso: z.string().nullable(),
+  creado_en: z.string(),
+  actualizado_en: z.string(),
+});
+export type UsuarioInstitucionalPublico = z.infer<typeof UsuarioInstitucionalPublicoSchema>;
+
+export const BitacoraCambioItemSchema = z.object({
+  id: z.string(),
+  usuario_id: z.string().nullable(),
+  usuario_email: z.string(),
+  rol: z.string(),
+  establecimiento_id: z.string().nullable(),
+  accion: z.string(),
+  entidad: z.string(),
+  entidad_id: z.string().nullable(),
+  detalle_json: z.string().nullable(),
+  creado_en: z.string(),
+});
+export type BitacoraCambioItem = z.infer<typeof BitacoraCambioItemSchema>;
 
 
 

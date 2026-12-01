@@ -15,6 +15,8 @@ export interface AuthEnv {
 }
 
 export interface SesionAutenticada {
+  usuario_id: string;
+  email: string;
   rol: RolSesion;
   establecimiento_id: string | null;
   exp?: number;
@@ -29,8 +31,14 @@ const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 horas
 const DEV_FALLBACK_CODE = 'GUARIDA-2026';
 const DEV_FALLBACK_SECRET = 'radar-guaridaeduca-local-dev-hmac-secret-2026';
 
+export const LEGACY_USUARIO_ID = 'legacy-master';
+export const LEGACY_USUARIO_EMAIL = 'acceso-institucional@radar';
+
 export const MENSAJE_PERMISO_DIRECTOR =
   'Permiso denegado: tu sesión de Director está acotada al establecimiento asignado';
+
+export const MENSAJE_PERMISO_SOSTENEDOR =
+  'Permiso denegado: esta operación administrativa requiere rol SOSTENEDOR.';
 
 function getAccessCode(env?: AuthEnv): string {
   const configured = env?.RADAR_ACCESS_CODE?.trim();
@@ -97,11 +105,14 @@ async function firmarHmac(payload: string, secret: string): Promise<string> {
 export async function crearTokenSesion(
   env?: AuthEnv,
   rol: RolSesion = 'SOSTENEDOR',
-  establecimientoId: string | null = null
+  establecimientoId: string | null = null,
+  identidad?: { usuario_id?: string; email?: string }
 ): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const exp = now + SESSION_TTL_SECONDS;
   const payloadObj = {
+    usuario_id: identidad?.usuario_id ?? LEGACY_USUARIO_ID,
+    email: identidad?.email ?? LEGACY_USUARIO_EMAIL,
     rol,
     establecimiento_id: rol === 'DIRECTOR' ? establecimientoId : null,
     exp,
@@ -117,6 +128,8 @@ export async function verificarTokenSesion(
   env?: AuthEnv
 ): Promise<{
   valido: boolean;
+  usuario_id?: string;
+  email?: string;
   rol?: RolSesion;
   establecimiento_id?: string | null;
   exp?: number;
@@ -135,6 +148,8 @@ export async function verificarTokenSesion(
 
   try {
     const parsed = JSON.parse(new TextDecoder().decode(bytes)) as {
+      usuario_id?: string;
+      email?: string;
       rol?: string;
       establecimiento_id?: string | null;
       exp?: number;
@@ -157,6 +172,14 @@ export async function verificarTokenSesion(
 
     return {
       valido: true,
+      usuario_id:
+        typeof parsed.usuario_id === 'string' && parsed.usuario_id.trim().length > 0
+          ? parsed.usuario_id.trim()
+          : LEGACY_USUARIO_ID,
+      email:
+        typeof parsed.email === 'string' && parsed.email.trim().length > 0
+          ? parsed.email.trim()
+          : LEGACY_USUARIO_EMAIL,
       rol: rolNormalizado,
       establecimiento_id: estabId,
       exp: parsed.exp,
@@ -234,8 +257,48 @@ export async function requireAuthMiddleware(
   }
 
   c.set('sesion', {
+    usuario_id: verif.usuario_id ?? LEGACY_USUARIO_ID,
+    email: verif.email ?? LEGACY_USUARIO_EMAIL,
     rol: verif.rol,
     establecimiento_id: verif.establecimiento_id ?? null,
+    exp: verif.exp,
+  });
+
+  await next();
+}
+
+export async function requireSostenedorMiddleware(
+  c: Context<{ Bindings: AuthEnv; Variables: AuthVariables }>,
+  next: Next
+): Promise<Response | void> {
+  const token = leerCookieSesion(c.req.header('Cookie'));
+  const verif = await verificarTokenSesion(token, c.env);
+
+  if (!verif.valido || !verif.rol) {
+    return c.json(
+      {
+        error: 'Acceso directivo requerido para administración institucional.',
+        codigo: 'AUTH_REQUERIDA',
+      },
+      401
+    );
+  }
+
+  if (verif.rol !== 'SOSTENEDOR') {
+    return c.json(
+      {
+        error: MENSAJE_PERMISO_SOSTENEDOR,
+        codigo: 'PERMISO_SOSTENEDOR_REQUERIDO',
+      },
+      403
+    );
+  }
+
+  c.set('sesion', {
+    usuario_id: verif.usuario_id ?? LEGACY_USUARIO_ID,
+    email: verif.email ?? LEGACY_USUARIO_EMAIL,
+    rol: verif.rol,
+    establecimiento_id: null,
     exp: verif.exp,
   });
 
