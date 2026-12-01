@@ -703,4 +703,69 @@ export interface ResumenCierreAnual {
   }>;
 }
 
+// =============================================================================
+// 8. CONTRATO FASE 4 B2G: CONSOLA CONSOLIDADA DE SOSTENEDOR / SLEP
+// =============================================================================
+
+export const NivelRiesgoRedSchema = z.enum(['CRITICO', 'ALTO', 'MODERADO', 'BAJO']);
+export type NivelRiesgoRed = z.infer<typeof NivelRiesgoRedSchema>;
+
+export const EstablecimientoRedSnapshotSchema = z.object({
+  id: z.string(),
+  rbd: z.number().int(),
+  nombre: z.string(),
+  comuna: z.string(),
+  dependencia: DependenciaSchema,
+  matricula: z.number().int().nonnegative(),
+  origen: z.enum(['d1', 'demo']),
+  perfil_demo_id: z.string().optional(),
+  nivel_riesgo: NivelRiesgoRedSchema,
+  concrecion_real: z.number().min(0).max(100),
+  avance_declarado: z.number().min(0).max(100),
+  cumplimiento_normativo: z.number().min(0).max(100),
+  ejecucion_financiera: z.number().min(0).max(200),
+  exposicion_utm: z.number().int().nonnegative(),
+  exposicion_clp: z.number().int().nonnegative(),
+  alertas_criticas: z.number().int().nonnegative(),
+  alertas_totales: z.number().int().nonnegative(),
+  ultima_auditoria_ia: z
+    .object({
+      fecha: z.string(),
+      coherencia_global: z.number().int().min(0).max(100),
+      exposicion_utm: z.number().int().nonnegative(),
+    })
+    .nullable()
+    .optional(),
+});
+export type EstablecimientoRedSnapshot = z.infer<typeof EstablecimientoRedSnapshotSchema>;
+
+export const BrechaSistemicaRedSchema = z.object({
+  codigo_norma: z.string(),
+  titulo: z.string(),
+  cantidad_establecimientos: z.number().int().positive(),
+  severidad: SeveridadSieSchema,
+  exposicion_utm_acumulada: z.number().int().nonnegative(),
+});
+export type BrechaSistemicaRed = z.infer<typeof BrechaSistemicaRedSchema>;
+
+export const ResumenSostenedorSchema = z.object({
+  mes_escolar: z.number().int().min(3).max(12),
+  modo_datos: z.enum(['d1', 'mixto', 'demo']),
+  resumen_red: z.object({
+    total_establecimientos: z.number().int().nonnegative(),
+    matricula_total: z.number().int().nonnegative(),
+    concrecion_real_promedio: z.number().min(0).max(100),
+    avance_declarado_promedio: z.number().min(0).max(100),
+    cumplimiento_normativo_promedio: z.number().min(0).max(100),
+    exposicion_utm_total: z.number().int().nonnegative(),
+    exposicion_clp_total: z.number().int().nonnegative(),
+    alertas_criticas_totales: z.number().int().nonnegative(),
+    ejecucion_financiera_promedio: z.number().min(0).max(200),
+    egresos_sin_pme_total_clp: z.number().int().nonnegative(),
+  }),
+  establecimientos: z.array(EstablecimientoRedSnapshotSchema),
+  brechas_sistemicas: z.array(BrechaSistemicaRedSchema),
+});
+export type ResumenSostenedor = z.infer<typeof ResumenSostenedorSchema>;
+
 

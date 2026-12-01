@@ -29,9 +29,15 @@ import {
   filtrarMatrizNormativa,
 } from '../../src/shared/engine/evaluador-institucional';
 import {
+  construirResumenSostenedor,
+  type UltimaAuditoriaResumen,
+} from '../../src/shared/engine/evaluador-sostenedor';
+import {
   CATALOGO_NORMATIVO_CL_2026,
+  construirCohorteRedDemo,
   DEMO_ESTABLECIMIENTOS,
   UTM_REFERENCIA_CL_2026,
+  type EntradaCohorteRed,
 } from '../../src/shared/data/demo-establecimientos';
 import {
   contienePosiblePiiEnCodigo,
@@ -467,6 +473,91 @@ app.get('/demo/:dependencia', async (c) => {
     evaluacion,
     matriz_normativa: matriz,
   });
+});
+
+// =============================================================================
+// 1B. CONSOLA CONSOLIDADA DE SOSTENEDOR / SLEP (SOLO LECTURA — LEY 21.719)
+// =============================================================================
+
+app.get('/sostenedor/resumen', async (c) => {
+  const mesRaw = Number(c.req.query('mes'));
+  const mesEscolar = Number.isInteger(mesRaw) && mesRaw >= 3 && mesRaw <= 12 ? mesRaw : 9;
+
+  const { catalogo } = await obtenerCatalogoNormativo(c.env?.DB);
+  const entradasD1: EntradaCohorteRed[] = [];
+  const auditoriasPorEstabId = new Map<string, UltimaAuditoriaResumen>();
+
+  if (c.env?.DB) {
+    try {
+      const estabRows = await c.env.DB.prepare(
+        'SELECT id FROM establecimientos ORDER BY creado_en DESC LIMIT 50'
+      ).all<{ id: string }>();
+
+      for (const row of estabRows.results ?? []) {
+        const ctx = await construirContextoDesdeD1(c.env.DB, row.id, mesEscolar);
+        if (!ctx) continue;
+
+        entradasD1.push({ contexto: ctx, origen: 'd1' });
+
+        try {
+          const audRow = await c.env.DB.prepare(
+            `SELECT ac.creado_en, ac.puntaje_coherencia_global, ac.exposicion_utm_max
+             FROM auditorias_coherencia ac
+             JOIN anios_escolares ae ON ae.id = ac.anio_escolar_id
+             WHERE ae.establecimiento_id = ?
+             ORDER BY ac.creado_en DESC
+             LIMIT 1`
+          )
+            .bind(row.id)
+            .first<{
+              creado_en: string;
+              puntaje_coherencia_global: number;
+              exposicion_utm_max: number;
+            }>();
+
+          if (audRow) {
+            auditoriasPorEstabId.set(row.id, {
+              fecha: audRow.creado_en.slice(0, 10),
+              coherencia_global: Number(audRow.puntaje_coherencia_global ?? 0),
+              exposicion_utm: Number(audRow.exposicion_utm_max ?? 0),
+            });
+          }
+        } catch {
+          // Si aún no existen auditorías para ese colegio, omitir sin error
+        }
+      }
+    } catch {
+      // Fallback limpio a cohorte demo si D1 no tiene establecimientos
+    }
+  }
+
+  let entradasFinales: EntradaCohorteRed[];
+  let modoDatos: 'd1' | 'mixto' | 'demo';
+
+  if (entradasD1.length >= 2) {
+    entradasFinales = entradasD1;
+    modoDatos = 'd1';
+  } else if (entradasD1.length === 1) {
+    const rbdReal = entradasD1[0].contexto.perfil.rbd;
+    const demoCompl = construirCohorteRedDemo(mesEscolar).filter(
+      (e) => e.contexto.perfil.rbd !== rbdReal
+    );
+    entradasFinales = [...entradasD1, ...demoCompl];
+    modoDatos = 'mixto';
+  } else {
+    entradasFinales = construirCohorteRedDemo(mesEscolar);
+    modoDatos = 'demo';
+  }
+
+  const resumen = construirResumenSostenedor({
+    entradas: entradasFinales,
+    catalogo,
+    mesEscolar,
+    modoDatos,
+    auditoriasPorEstabId,
+  });
+
+  return c.json(resumen);
 });
 
 app.post('/evaluacion/calcular', async (c) => {

@@ -19,14 +19,18 @@ import type {
   AccionPmeSnapshot,
   ContextoEvaluacionInstitucional,
   Dependencia,
+  EstablecimientoRedSnapshot,
   ObligacionNormativa,
   ProtocoloReloj,
   ResumenCierreAnual,
+  ResumenSostenedor,
   SintesisCierreAnualGemini,
 } from './shared/contracts/radar-v2-contracts';
 import { evaluarSaludInstitucional } from './shared/engine/evaluador-institucional';
+import { construirResumenSostenedor } from './shared/engine/evaluador-sostenedor';
 import {
   CATALOGO_NORMATIVO_CL_2026,
+  construirCohorteRedDemo,
   DEMO_ESTABLECIMIENTOS,
 } from './shared/data/demo-establecimientos';
 import { useTheme } from './hooks/useTheme';
@@ -38,6 +42,7 @@ import {
   type ResultadoAuditoriaUI,
 } from './components/AuditoriaDocumentalIA';
 import { CierreAnualPME } from './components/CierreAnualPME';
+import { ConsolaSostenedor } from './components/ConsolaSostenedor';
 import { InformeEjecutivoPrint } from './components/InformeEjecutivoPrint';
 import { DossierCierrePrint } from './components/DossierCierrePrint';
 import { ModalAccesoDirectivo } from './components/ModalAccesoDirectivo';
@@ -48,7 +53,13 @@ import {
 } from './components/DrawerNormaLegal';
 import { MESES_ESCOLARES } from './components/formatters';
 
-type VistaActiva = 'tablero' | 'perfilador' | 'pme_relojes' | 'auditoria_ia' | 'cierre_anual';
+type VistaActiva =
+  | 'tablero'
+  | 'sostenedor'
+  | 'perfilador'
+  | 'pme_relojes'
+  | 'auditoria_ia'
+  | 'cierre_anual';
 type DemoDependencia = Exclude<Dependencia, 'ADM_DELEGADA'>;
 type ModoImpresion = 'informe_ejecutivo' | 'dossier_cierre';
 
@@ -83,6 +94,8 @@ export function App() {
   const [auditoriaIa, setAuditoriaIa] = useState<ResultadoAuditoriaUI | null>(null);
   const [resumenCierre, setResumenCierre] = useState<ResumenCierreAnual | null>(null);
   const [sintesisCierreIa, setSintesisCierreIa] = useState<SintesisCierreAnualGemini | null>(null);
+  const [resumenSostenedor, setResumenSostenedor] = useState<ResumenSostenedor | null>(null);
+  const [cargandoSostenedor, setCargandoSostenedor] = useState(false);
   const [modoImpresion, setModoImpresion] = useState<ModoImpresion>('informe_ejecutivo');
 
   // Estado de sesión directiva (HMAC cookie HttpOnly) y motor IA activo
@@ -205,6 +218,38 @@ export function App() {
     };
   }, [modoReal, colegioRealId, demoSeleccionada, mesEscolar]);
 
+  // Cargar resumen consolidado de Sostenedor / SLEP sincronizado con Mes Escolar 2026
+  useEffect(() => {
+    let cancelado = false;
+    async function cargarRed() {
+      setCargandoSostenedor(true);
+      try {
+        const res = await fetch(`/api/sostenedor/resumen?mes=${mesEscolar}`);
+        if (!res.ok) throw new Error('API sostenedor no disponible');
+        const json = (await res.json()) as ResumenSostenedor;
+        if (!cancelado && json.resumen_red) {
+          setResumenSostenedor(json);
+        }
+      } catch {
+        if (!cancelado) {
+          const fallback = construirResumenSostenedor({
+            entradas: construirCohorteRedDemo(mesEscolar),
+            catalogo: CATALOGO_NORMATIVO_CL_2026,
+            mesEscolar,
+            modoDatos: 'demo',
+          });
+          setResumenSostenedor(fallback);
+        }
+      } finally {
+        if (!cancelado) setCargandoSostenedor(false);
+      }
+    }
+    void cargarRed();
+    return () => {
+      cancelado = true;
+    };
+  }, [mesEscolar, colegiosReales.length]);
+
   const contextoActivo = useMemo<ContextoEvaluacionInstitucional>(() => {
     if (modoReal && contextoReal) {
       return { ...contextoReal, mes_escolar: mesEscolar };
@@ -311,6 +356,35 @@ export function App() {
     setTimeout(() => window.print(), 90);
   };
 
+  const manejarSeleccionDesdeRed = (estab: EstablecimientoRedSnapshot) => {
+    if (estab.origen === 'd1') {
+      setColegioRealId(estab.id);
+      setModoReal(true);
+    } else {
+      setModoReal(false);
+      const depDemo = (
+        estab.perfil_demo_id === 'PARTICULAR_SUBVENCIONADO' ||
+        estab.perfil_demo_id === 'PARTICULAR_PAGADO' ||
+        estab.perfil_demo_id === 'MUNICIPAL_SLEP'
+          ? estab.perfil_demo_id
+          : estab.dependencia === 'PARTICULAR_SUBVENCIONADO' ||
+              estab.dependencia === 'PARTICULAR_PAGADO'
+            ? estab.dependencia
+            : 'MUNICIPAL_SLEP'
+      ) as DemoDependencia;
+      setDemoSeleccionada(depDemo);
+      // Si es el 4to establecimiento demo (Escuela Gabriela Mistral), cargar su contexto exacto
+      const matchCohorte = construirCohorteRedDemo(mesEscolar).find(
+        (c) => c.contexto.perfil.id === estab.id
+      );
+      if (matchCohorte) {
+        setContextoDemoOverride(matchCohorte.contexto);
+      }
+    }
+    setVista('tablero');
+    notificar(`Tablero cambiado a ${estab.nombre} (RBD ${estab.rbd})`);
+  };
+
   const navItems: {
     id: VistaActiva;
     label: string;
@@ -318,6 +392,7 @@ export function App() {
     badge?: string;
   }[] = [
     { id: 'tablero', label: 'Tablero Ejecutivo', icon: LayoutDashboard },
+    { id: 'sostenedor', label: 'Red Sostenedor / SLEP', icon: Building2, badge: 'B2G' },
     { id: 'perfilador', label: 'Perfilador y Matriz SIE', icon: Scale },
     { id: 'pme_relojes', label: 'Concreción PME y Relojes', icon: ClipboardCheck },
     {
@@ -573,6 +648,14 @@ export function App() {
                 contexto={contextoActivo}
                 evaluacion={evaluacionActiva}
                 onExportarPdf={() => dispararImpresion('informe_ejecutivo')}
+                onAbrirNorma={abrirFichaNorma}
+              />
+            )}
+            {vista === 'sostenedor' && (
+              <ConsolaSostenedor
+                resumen={resumenSostenedor}
+                cargando={cargandoSostenedor}
+                onSeleccionarEstablecimiento={manejarSeleccionDesdeRed}
                 onAbrirNorma={abrirFichaNorma}
               />
             )}

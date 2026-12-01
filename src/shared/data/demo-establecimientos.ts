@@ -1354,3 +1354,78 @@ Medio de verificación declarado: Fotografías del evento y registro de firma de
   },
 ];
 
+// =============================================================================
+// COHORTE DE RED SOSTENEDOR / SLEP (4 ESTABLECIMIENTOS DEMO DIFERENCIADOS)
+// =============================================================================
+
+export interface EntradaCohorteRed {
+  contexto: ContextoEvaluacionInstitucional;
+  origen: 'd1' | 'demo';
+  perfil_demo_id?: 'MUNICIPAL_SLEP' | 'PARTICULAR_SUBVENCIONADO' | 'PARTICULAR_PAGADO';
+}
+
+export function construirCohorteRedDemo(mesEscolar: number): EntradaCohorteRed[] {
+  const slepBase = DEMO_ESTABLECIMIENTOS.MUNICIPAL_SLEP;
+  const subvBase = DEMO_ESTABLECIMIENTOS.PARTICULAR_SUBVENCIONADO;
+  const pagadoBase = DEMO_ESTABLECIMIENTOS.PARTICULAR_PAGADO;
+
+  // 4to establecimiento SLEP con perfil de riesgo moderado/alto distinto para completar la red
+  const escuelaSlep2: ContextoEvaluacionInstitucional = {
+    ...slepBase,
+    mes_escolar: mesEscolar,
+    perfil: {
+      ...slepBase.perfil,
+      id: 'estab-slep-04',
+      rbd: 9104,
+      dv_rbd: '2',
+      nombre: 'Escuela Básica Gabriela Mistral (SLEP)',
+      comuna: 'La Pintana',
+      imparte_media: false,
+      matricula_actual: 640,
+      ive_sinae_pct: 91.4,
+      categoria_desempeno_agencia: 'MEDIO_BAJO',
+    },
+    coordinador_convivencia_exclusivo: false,
+    sesiones_consejo_escolar_realizadas: 3,
+    movimientos_sie_sin_accion_pme_count: 1,
+    movimientos_sie_sin_accion_pme_clp: 1920000,
+    cumplimiento_normas: slepBase.cumplimiento_normas.map((n) =>
+      n.codigo_norma === 'LEY-21801-MODO-AULA'
+        ? { ...n, estado: 'INCUMPLIMIENTO', porcentaje_avance: 35 }
+        : n.codigo_norma === 'DEC-170-PIE-FUDEI'
+          ? { ...n, estado: 'CUMPLE', porcentaje_avance: 100 }
+          : n
+    ),
+    acciones_pme: slepBase.acciones_pme.map((a, idx) =>
+      idx === 1
+        ? { ...a, avance_pedagogico_pct: 68, evidencia_nivel_maximo: 2 }
+        : { ...a, avance_pedagogico_pct: Math.min(92, a.avance_pedagogico_pct + 8) }
+    ),
+    protocolos_activos: [slepBase.protocolos_activos[1]],
+    cursos_pie: [slepBase.cursos_pie[1]],
+  };
+
+  return [
+    {
+      contexto: { ...slepBase, mes_escolar: mesEscolar },
+      origen: 'demo',
+      perfil_demo_id: 'MUNICIPAL_SLEP',
+    },
+    {
+      contexto: escuelaSlep2,
+      origen: 'demo',
+      perfil_demo_id: 'MUNICIPAL_SLEP',
+    },
+    {
+      contexto: { ...subvBase, mes_escolar: mesEscolar },
+      origen: 'demo',
+      perfil_demo_id: 'PARTICULAR_SUBVENCIONADO',
+    },
+    {
+      contexto: { ...pagadoBase, mes_escolar: mesEscolar },
+      origen: 'demo',
+      perfil_demo_id: 'PARTICULAR_PAGADO',
+    },
+  ];
+}
+
