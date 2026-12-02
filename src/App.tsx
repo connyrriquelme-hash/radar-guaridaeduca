@@ -1072,6 +1072,7 @@ export function App() {
               <PmeYRelojes
                 contexto={contextoActivo}
                 esColegioRealD1={modoReal}
+                autenticado={autenticado}
                 mesEscolar={mesEscolar}
                 onCambiarMesEscolar={setMesEscolar}
                 onAccionCreada={manejarAccionCreada}
@@ -1148,8 +1149,11 @@ export function App() {
       {/* Drawer Lateral de Ficha Legal SIE (oculto al imprimir) */}
       <DrawerNormaLegal
         norma={normaDrawer}
+        establecimientoId={contextoActivo.perfil.id}
+        autenticado={autenticado}
         onCerrar={() => setNormaDrawer(null)}
         onVerEnMatriz={verNormaEnMatriz}
+        onNotificar={notificar}
       />
 
       {/* Notificaciones Toast (ocultas al imprimir) */}

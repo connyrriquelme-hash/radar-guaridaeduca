@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, CalendarClock, Scale, ShieldAlert, UserCheck, X }
 import type { ObligacionNormativa } from '../shared/contracts/radar-v2-contracts';
 import { UTM_REFERENCIA_CL_2026 } from '../shared/data/demo-establecimientos';
 import { CARGO_LABELS, SEVERIDAD_SIE_STYLES, formatClp } from './formatters';
+import { EvidenciasDocumentales } from './EvidenciasDocumentales';
 
 export function buscarNormaPorReferencia(
   texto: string | null | undefined,
@@ -67,14 +68,20 @@ export function buscarNormaPorReferencia(
 
 interface DrawerNormaLegalProps {
   norma: ObligacionNormativa | null;
+  establecimientoId: string;
+  autenticado: boolean;
   onCerrar: () => void;
   onVerEnMatriz: (codigoNorma: string) => void;
+  onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
 }
 
 export function DrawerNormaLegal({
   norma,
+  establecimientoId,
+  autenticado,
   onCerrar,
   onVerEnMatriz,
+  onNotificar,
 }: DrawerNormaLegalProps) {
   useEffect(() => {
     if (!norma) return;
@@ -192,6 +199,16 @@ export function DrawerNormaLegal({
               {norma.criterio_fiscalizacion_sie}
             </p>
           </div>
+
+          {/* Medios de Verificación / Respaldos SIE en R2 */}
+          <EvidenciasDocumentales
+            establecimientoId={establecimientoId}
+            entidadTipo="NORMA"
+            entidadId={norma.codigo}
+            autenticado={autenticado}
+            tituloSeccion="Medios de Verificación / Respaldos SIE"
+            onNotificar={onNotificar}
+          />
         </div>
 
         {/* Pie con navegación a Matriz */}

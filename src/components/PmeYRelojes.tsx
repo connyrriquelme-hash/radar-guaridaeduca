@@ -6,6 +6,7 @@ import {
   Download,
   FileCheck2,
   Loader2,
+  Paperclip,
   Plus,
   ShieldCheck,
   Users,
@@ -31,10 +32,12 @@ import {
   formatClp,
 } from './formatters';
 import { TimelineRelojesLegales } from './TimelineRelojesLegales';
+import { EvidenciasDocumentales } from './EvidenciasDocumentales';
 
 interface PmeYRelojesProps {
   contexto: ContextoEvaluacionInstitucional;
   esColegioRealD1: boolean;
+  autenticado: boolean;
   mesEscolar: number;
   onCambiarMesEscolar: (mes: number) => void;
   onAccionCreada: (accion: AccionPmeSnapshot) => void;
@@ -69,6 +72,7 @@ const EVIDENCIA_BADGE: Record<0 | 1 | 2 | 3, { label: string; clase: string }> =
 export function PmeYRelojes({
   contexto,
   esColegioRealD1,
+  autenticado,
   mesEscolar,
   onCambiarMesEscolar,
   onAccionCreada,
@@ -78,6 +82,7 @@ export function PmeYRelojes({
 }: PmeYRelojesProps) {
   const [modalAccion, setModalAccion] = useState(false);
   const [modalProto, setModalProto] = useState(false);
+  const [accionEvidenciaActiva, setAccionEvidenciaActiva] = useState<AccionPmeSnapshot | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState<string | null>(null);
 
@@ -364,6 +369,22 @@ export function PmeYRelojes({
                         <div className="mt-1 max-w-xs text-[11px] text-[var(--text-secondary)]">
                           {accion.evidencias_resumen}
                         </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAccionEvidenciaActiva((prev) =>
+                              prev?.id === accion.id ? null : accion
+                            )
+                          }
+                          className={`mt-1.5 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition print:hidden ${
+                            accionEvidenciaActiva?.id === accion.id
+                              ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                              : 'border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-text)]'
+                          }`}
+                        >
+                          <Paperclip className="h-3 w-3" />
+                          Evidencias
+                        </button>
                       </td>
 
                       <td className="py-3.5 text-right whitespace-nowrap">
@@ -386,6 +407,38 @@ export function PmeYRelojes({
             </tbody>
           </table>
         </div>
+
+        {/* Panel desplegable de Evidencias R2 para la acción PME seleccionada */}
+        {accionEvidenciaActiva && (
+          <div className="mt-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-[var(--text-primary)]">
+                Respaldos documentales de{' '}
+                <span className="font-mono text-[var(--accent-text)]">
+                  {accionEvidenciaActiva.codigo_accion}
+                </span>{' '}
+                · {accionEvidenciaActiva.nombre}
+              </div>
+              <button
+                type="button"
+                onClick={() => setAccionEvidenciaActiva(null)}
+                aria-label="Cerrar panel de evidencias PME"
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] print:hidden"
+              >
+                <X className="h-3 w-3" />
+                Cerrar
+              </button>
+            </div>
+            <EvidenciasDocumentales
+              establecimientoId={contexto.perfil.id}
+              entidadTipo="PME"
+              entidadId={accionEvidenciaActiva.id}
+              autenticado={autenticado}
+              tituloSeccion={`Evidencias R2 · ${accionEvidenciaActiva.codigo_accion}`}
+              onNotificar={onNotificar}
+            />
+          </div>
+        )}
       </div>
 
       {/* 2. Línea de Tiempo Horizontal Interactiva de Relojes Legales (Marzo - Diciembre) */}
