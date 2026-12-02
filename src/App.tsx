@@ -12,6 +12,7 @@ import {
   Radar,
   Scale,
   Server,
+  Shield,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -45,6 +46,7 @@ import {
 } from './components/AuditoriaDocumentalIA';
 import { CierreAnualPME } from './components/CierreAnualPME';
 import { ConsolaSostenedor } from './components/ConsolaSostenedor';
+import { PanelAdministracion } from './components/PanelAdministracion';
 import { InformeEjecutivoPrint } from './components/InformeEjecutivoPrint';
 import { DossierCierrePrint } from './components/DossierCierrePrint';
 import {
@@ -64,7 +66,8 @@ type VistaActiva =
   | 'perfilador'
   | 'pme_relojes'
   | 'auditoria_ia'
-  | 'cierre_anual';
+  | 'cierre_anual'
+  | 'administracion';
 type DemoDependencia = Exclude<Dependencia, 'ADM_DELEGADA'>;
 type ModoImpresion = 'informe_ejecutivo' | 'dossier_cierre';
 
@@ -106,6 +109,7 @@ export function App() {
   // Estado de sesión directiva (HMAC cookie HttpOnly) con roles y motor IA activo
   const [autenticado, setAutenticado] = useState(false);
   const [rolSesion, setRolSesion] = useState<RolSesion | null>(null);
+  const [emailSesion, setEmailSesion] = useState<string | null>(null);
   const [establecimientoSesionId, setEstablecimientoSesionId] = useState<string | null>(null);
   const [modoFallbackLocal, setModoFallbackLocal] = useState(true);
   const [modalAuthAbierto, setModalAuthAbierto] = useState(false);
@@ -166,6 +170,8 @@ export function App() {
         (
           json: {
             autenticado?: boolean;
+            usuario_id?: string | null;
+            email?: string | null;
             rol?: RolSesion | null;
             establecimiento_id?: string | null;
             modo_fallback_local?: boolean;
@@ -174,6 +180,7 @@ export function App() {
           if (json) {
             setAutenticado(Boolean(json.autenticado));
             setRolSesion(json.autenticado ? (json.rol ?? 'SOSTENEDOR') : null);
+            setEmailSesion(json.autenticado ? (json.email ?? null) : null);
             setEstablecimientoSesionId(
               json.autenticado && json.rol === 'DIRECTOR' ? (json.establecimiento_id ?? null) : null
             );
@@ -430,9 +437,19 @@ export function App() {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setAutenticado(false);
     setRolSesion(null);
+    setEmailSesion(null);
     setEstablecimientoSesionId(null);
+    if (vista === 'administracion') {
+      setVista('tablero');
+    }
     notificar('Sesión directiva cerrada', 'info');
   };
+
+  useEffect(() => {
+    if (vista === 'administracion' && !(autenticado && rolSesion === 'SOSTENEDOR')) {
+      setVista('tablero');
+    }
+  }, [vista, autenticado, rolSesion]);
 
   const dispararImpresion = (modo: ModoImpresion) => {
     setModoImpresion(modo);
@@ -503,6 +520,9 @@ export function App() {
             : 'IA',
     },
     { id: 'cierre_anual', label: 'Cierre Anual y Recursos', icon: BarChart3, badge: 'Fase 3' },
+    ...(autenticado && rolSesion === 'SOSTENEDOR'
+      ? [{ id: 'administracion' as const, label: 'Administración y Bitácora', icon: Shield, badge: 'Admin' }]
+      : []),
   ];
 
   const mesInfo = MESES_ESCOLARES.find((m) => m.valor === mesEscolar);
@@ -566,22 +586,32 @@ export function App() {
               </span>
             </div>
             {autenticado ? (
-              <button
-                type="button"
-                onClick={() => void cerrarSesion()}
-                title="Cerrar sesión activa"
-                className="flex w-full items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
-              >
-                <span className="flex min-w-0 items-center gap-1.5 truncate">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">
-                    {rolSesion === 'DIRECTOR'
-                      ? `Sesión Director · RBD ${estabDirectorAsignado?.rbd ?? contextoActivo.perfil.rbd}`
-                      : 'Sesión Sostenedor · Red'}
+              <div className="space-y-1.5">
+                {emailSesion && (
+                  <div
+                    className="truncate px-1 font-mono text-[10px] text-[var(--text-secondary)]"
+                    title={emailSesion}
+                  >
+                    {emailSesion}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void cerrarSesion()}
+                  title="Cerrar sesión activa"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+                >
+                  <span className="flex min-w-0 items-center gap-1.5 truncate">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      {rolSesion === 'DIRECTOR'
+                        ? `Sesión Director · RBD ${estabDirectorAsignado?.rbd ?? contextoActivo.perfil.rbd}`
+                        : 'Sesión Sostenedor · Red'}
+                    </span>
                   </span>
-                </span>
-                <LogOut className="h-3.5 w-3.5 shrink-0" />
-              </button>
+                  <LogOut className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
@@ -832,6 +862,12 @@ export function App() {
                 onNotificar={notificar}
               />
             )}
+            {vista === 'administracion' && autenticado && rolSesion === 'SOSTENEDOR' && (
+              <PanelAdministracion
+                establecimientosDisponibles={establecimientosAcceso}
+                onNotificar={notificar}
+              />
+            )}
           </main>
         </div>
       </div>
@@ -846,6 +882,7 @@ export function App() {
         onAutenticado={(sesion) => {
           setAutenticado(true);
           setRolSesion(sesion.rol);
+          setEmailSesion(sesion.email);
           setEstablecimientoSesionId(sesion.establecimiento_id);
           if (sesion.rol === 'DIRECTOR') {
             const match = establecimientosAcceso.find((e) => e.id === sesion.establecimiento_id);
