@@ -680,7 +680,7 @@ export function App() {
                       </div>
                     )}
 
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                    <span className="radar-meta-label">
                       Demo:
                     </span>
                     {DEMO_TABS.map((tab) => {
@@ -723,7 +723,7 @@ export function App() {
                       id="mes-escolar"
                       value={mesEscolar}
                       onChange={(e) => setMesEscolar(Number(e.target.value))}
-                      className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                      className="radar-input px-2.5 py-1 text-xs font-semibold tabular-nums"
                     >
                       {MESES_ESCOLARES.map((m) => (
                         <option key={m.valor} value={m.valor}>

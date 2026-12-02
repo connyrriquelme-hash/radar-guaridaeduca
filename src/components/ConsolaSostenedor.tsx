@@ -386,9 +386,9 @@ export function ConsolaSostenedor({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+                <h1 className="radar-h1">
                   Consola de Red — Sostenedor / SLEP
-                </h2>
+                </h1>
                 <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badgeModo.clase}`}>
                   {badgeModo.texto}
                 </span>
@@ -412,7 +412,7 @@ export function ConsolaSostenedor({
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar por nombre o RBD..."
-                className="w-56 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                className="radar-input w-56 py-1.5 pl-8 pr-3 text-xs placeholder:text-[var(--text-muted)]"
               />
             </div>
 
@@ -457,52 +457,59 @@ export function ConsolaSostenedor({
 
       {/* 2. 4 KPIs Consolidados de la Red */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="radar-card rounded-xl border border-red-200 p-5 dark:border-red-500/30">
-          <div className="flex items-center justify-between text-xs font-medium text-red-700 dark:text-red-300">
+        <div
+          className="radar-card rounded-xl border p-5 transition-colors duration-200"
+          style={{ borderColor: 'var(--status-critical-border)' }}
+        >
+          <div
+            className="flex items-center justify-between text-xs font-medium"
+            style={{ color: 'var(--status-critical)' }}
+          >
             <span>Exposición SIE de la Red</span>
-            <Coins className="h-4 w-4 text-red-600 dark:text-red-400" />
+            <Coins className="h-4 w-4" style={{ color: 'var(--status-critical)' }} />
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-red-700 dark:text-red-300">
+          <div
+            className="radar-kpi-value mt-2 font-mono text-2xl font-bold"
+            style={{ color: 'var(--status-critical)' }}
+          >
             {resumen.resumen_red.exposicion_utm_total.toLocaleString('es-CL')} UTM
           </div>
           <p className="mt-1 font-mono text-xs font-semibold text-[var(--text-primary)]">
             {formatClp(resumen.resumen_red.exposicion_clp_total)} techo est.
           </p>
-          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+          <p className="mt-1 tabular-nums text-[11px] text-[var(--text-secondary)]">
             {resumen.resumen_red.alertas_criticas_totales} alerta(s) crítica(s) activas en red
           </p>
         </div>
 
-        <div className="radar-card rounded-xl border p-5">
+        <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
             <span>Concreción Real PME Red</span>
-            <Gauge className="h-4 w-4 text-[var(--accent)]" />
+            <Gauge className="h-4 w-4 text-[var(--accent-primary)]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-[var(--text-primary)]">
+            <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
               {resumen.resumen_red.concrecion_real_promedio}%
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                brechaRedPts < 0
-                  ? 'border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300'
-                  : 'border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300'
+              className={`radar-badge px-2 py-0.5 font-mono text-[10px] ${
+                brechaRedPts < 0 ? 'radar-badge-warn' : 'radar-badge-ok'
               }`}
             >
               {brechaRedPts > 0 ? `+${brechaRedPts}` : brechaRedPts} pts
             </span>
           </div>
-          <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+          <p className="mt-1.5 tabular-nums text-xs text-[var(--text-secondary)]">
             Avance declarado promedio: {resumen.resumen_red.avance_declarado_promedio}%
           </p>
         </div>
 
-        <div className="radar-card rounded-xl border p-5">
+        <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
             <span>Cumplimiento Normativo Red</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4" style={{ color: 'var(--status-ok)' }} />
           </div>
-          <div className="mt-2 text-3xl font-bold text-[var(--text-primary)]">
+          <div className="radar-kpi-value mt-2 text-3xl font-bold text-[var(--text-primary)]">
             {resumen.resumen_red.cumplimiento_normativo_promedio}%
           </div>
           <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
@@ -510,12 +517,12 @@ export function ConsolaSostenedor({
           </p>
         </div>
 
-        <div className="radar-card rounded-xl border p-5">
+        <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
             <span>Ejecución Financiera Consolidada</span>
-            <TrendingUp className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <TrendingUp className="h-4 w-4" style={{ color: 'var(--status-warn)' }} />
           </div>
-          <div className="mt-2 text-3xl font-bold text-[var(--text-primary)]">
+          <div className="radar-kpi-value mt-2 text-3xl font-bold text-[var(--text-primary)]">
             {resumen.resumen_red.ejecucion_financiera_promedio}%
           </div>
           <p className="mt-1.5 font-mono text-[11px] text-[var(--text-secondary)]">

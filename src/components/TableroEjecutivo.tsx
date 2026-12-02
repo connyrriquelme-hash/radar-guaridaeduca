@@ -49,12 +49,9 @@ export function TableroEjecutivo({
       : evaluacion.alertas.filter((a) => a.cargo_responsable === cargoFiltro);
 
   const semaforoStyles = {
-    VERDE:
-      'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/40',
-    AMBAR:
-      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/40',
-    ROJO:
-      'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40',
+    VERDE: 'radar-badge-ok',
+    AMBAR: 'radar-badge-warn',
+    ROJO: 'radar-badge-critical',
   }[evaluacion.semaforo_global];
 
   const semaforoTexto = {
@@ -69,7 +66,7 @@ export function TableroEjecutivo({
       <div className="radar-card flex flex-col gap-3 rounded-xl border p-5 transition-colors duration-200 md:flex-row md:items-center md:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--accent-text)]">
+            <span className="radar-badge radar-badge-accent rounded-md px-2 py-0.5 font-mono text-xs">
               RBD {contexto.perfil.rbd}-{contexto.perfil.dv_rbd}
             </span>
             <span className="text-xs text-[var(--text-secondary)]">
@@ -78,7 +75,7 @@ export function TableroEjecutivo({
             <span className="text-xs text-[var(--text-muted)]">•</span>
             <span className="text-xs text-[var(--text-secondary)]">
               Matrícula:{' '}
-              <strong className="text-[var(--text-primary)]">
+              <strong className="tabular-nums text-[var(--text-primary)]">
                 {contexto.perfil.matricula_actual}
               </strong>
             </span>
@@ -87,16 +84,16 @@ export function TableroEjecutivo({
                 <span className="text-xs text-[var(--text-muted)]">•</span>
                 <span className="text-xs text-[var(--text-secondary)]">
                   IVE-SINAE:{' '}
-                  <strong className="text-[var(--text-primary)]">
+                  <strong className="tabular-nums text-[var(--text-primary)]">
                     {contexto.perfil.ive_sinae_pct}%
                   </strong>
                 </span>
               </>
             )}
           </div>
-          <h2 className="mt-1.5 text-xl font-semibold text-[var(--text-primary)]">
+          <h1 className="radar-h1 mt-1.5">
             {contexto.perfil.nombre}
-          </h2>
+          </h1>
           <p className="text-xs text-[var(--text-secondary)]">
             Sostenedor: {contexto.perfil.nombre_sostenedor} (RUT {contexto.perfil.rut_sostenedor})
           </p>
@@ -125,13 +122,13 @@ export function TableroEjecutivo({
         <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
             <span>Índice de Concreción Real</span>
-            <Gauge className="h-4 w-4 text-[var(--accent)]" />
+            <Gauge className="h-4 w-4 text-[var(--accent-primary)]" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+            <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
               {evaluacion.indice_concrecion_real_pct}%
             </span>
-            <span className="text-xs text-[var(--text-secondary)]">
+            <span className="tabular-nums text-xs text-[var(--text-secondary)]">
               vs {evaluacion.avance_pedagogico_bruto_pct}% declarado
             </span>
           </div>
@@ -140,20 +137,29 @@ export function TableroEjecutivo({
           </p>
         </div>
 
-        <div className="radar-card rounded-xl border border-red-200 p-5 transition-colors duration-200 dark:border-red-500/30">
-          <div className="flex items-center justify-between text-xs font-medium text-red-700 dark:text-red-300">
+        <div
+          className="radar-card rounded-xl border p-5 transition-colors duration-200"
+          style={{ borderColor: 'var(--status-critical-border)' }}
+        >
+          <div
+            className="flex items-center justify-between text-xs font-medium"
+            style={{ color: 'var(--status-critical)' }}
+          >
             <span>Exposición Máxima SIE</span>
-            <Coins className="h-4 w-4 text-red-600 dark:text-red-400" />
+            <Coins className="h-4 w-4" style={{ color: 'var(--status-critical)' }} />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold tracking-tight text-red-700 dark:text-red-300">
+            <span
+              className="radar-kpi-value font-mono text-2xl font-bold"
+              style={{ color: 'var(--status-critical)' }}
+            >
               {evaluacion.exposicion_sie_utm_max.toLocaleString('es-CL')} UTM
             </span>
           </div>
           <p className="mt-2 font-mono text-xs font-semibold text-[var(--text-primary)]">
             {formatClp(evaluacion.exposicion_sie_clp_max)} máx.
           </p>
-          <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+          <p className="mt-0.5 tabular-nums text-[11px] text-[var(--text-secondary)]">
             Mín: {evaluacion.exposicion_sie_utm_min.toLocaleString('es-CL')} UTM (UTM ={' '}
             {formatClp(evaluacion.utm_referencia_clp)})
           </p>
@@ -162,13 +168,13 @@ export function TableroEjecutivo({
         <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
             <span>Cumplimiento Normativo</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4" style={{ color: 'var(--status-ok)' }} />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+            <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
               {evaluacion.cumplimiento_normativo_pct}%
             </span>
-            <span className="text-xs text-[var(--text-secondary)]">
+            <span className="tabular-nums text-xs text-[var(--text-secondary)]">
               ({evaluacion.obligaciones_cumplidas_count}/{evaluacion.obligaciones_aplicables_count}{' '}
               normas)
             </span>
@@ -181,17 +187,17 @@ export function TableroEjecutivo({
         <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
             <span>Ejecución Financiera PME</span>
-            <TrendingUp className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <TrendingUp className="h-4 w-4" style={{ color: 'var(--status-warn)' }} />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+            <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
               {evaluacion.ejecucion_financiera_global_pct}%
             </span>
-            <span className="text-xs text-[var(--text-secondary)]">
+            <span className="tabular-nums text-xs text-[var(--text-secondary)]">
               Mes {evaluacion.mes_escolar} / 12
             </span>
           </div>
-          <p className="mt-2 text-xs text-[var(--text-secondary)]">
+          <p className="mt-2 tabular-nums text-xs text-[var(--text-secondary)]">
             {evaluacion.alertas.length} alerta(s) activa(s) detectadas por el motor
           </p>
         </div>
