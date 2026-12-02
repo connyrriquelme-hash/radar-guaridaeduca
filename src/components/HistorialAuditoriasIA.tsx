@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   History,
-  Loader2,
   ShieldCheck,
   TrendingDown,
   TrendingUp,
@@ -14,6 +13,7 @@ import type {
 import { ensamblarHistorialAuditorias } from '../shared/engine/historial-auditorias';
 import { UTM_REFERENCIA_CL_2026 } from '../shared/data/demo-establecimientos';
 import { formatClp } from './formatters';
+import { RadarEmptyState, RadarSkeleton } from './ui/EstadosVisuales';
 
 interface HistorialAuditoriasIAProps {
   establecimientoId: string;
@@ -314,14 +314,22 @@ export function HistorialAuditoriasIA({
 
   if (cargando && !historial) {
     return (
-      <div className="radar-card flex items-center justify-center gap-2 rounded-xl border p-10 text-xs text-[var(--text-secondary)]">
-        <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
-        Cargando historial comparativo de auditorías...
-      </div>
+      <RadarSkeleton
+        variant="kpi-grid"
+        label="Cargando historial comparativo de auditorías..."
+      />
     );
   }
 
-  if (!historial) return null;
+  if (!historial || historial.auditorias.length === 0) {
+    return (
+      <RadarEmptyState
+        icono={<History className="h-5 w-5" />}
+        titulo="Sin cortes históricos registrados"
+        descripcion="Ejecuta una auditoría documental cruzada (PEI, PME, RICE o Decreto 67) para comenzar a construir la serie histórica de coherencia y mitigación SIE."
+      />
+    );
+  }
 
   const comp = historial.comparacion_reciente;
   const ultima = historial.auditorias[historial.auditorias.length - 1];

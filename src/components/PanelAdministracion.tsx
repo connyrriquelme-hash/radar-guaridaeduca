@@ -18,6 +18,7 @@ import type {
   UsuarioInstitucionalPublico,
 } from '../shared/contracts/radar-v2-contracts';
 import type { OpcionEstablecimientoAcceso } from './ModalAccesoDirectivo';
+import { RadarEmptyState, RadarSkeleton } from './ui/EstadosVisuales';
 
 interface PanelAdministracionProps {
   establecimientosDisponibles: OpcionEstablecimientoAcceso[];
@@ -505,14 +506,18 @@ export function PanelAdministracion({
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {cargandoUsuarios && usuarios.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-6 text-center text-[var(--text-secondary)]">
-                        Cargando usuarios desde D1...
+                      <td colSpan={7} className="py-3">
+                        <RadarSkeleton variant="table" rows={3} label="Cargando nómina de usuarios..." />
                       </td>
                     </tr>
                   ) : usuarios.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-6 text-center text-[var(--text-secondary)]">
-                        Aún no hay usuarios institucionales creados. Utiliza el formulario superior para registrar el primero.
+                      <td colSpan={7} className="py-4">
+                        <RadarEmptyState
+                          icono={<Users className="h-5 w-5" />}
+                          titulo="Sin cuentas institucionales registradas"
+                          descripcion="Aún no hay usuarios creados en D1. Utiliza el formulario superior para registrar la primera cuenta de Sostenedor o Director."
+                        />
                       </td>
                     </tr>
                   ) : (
@@ -677,14 +682,26 @@ export function PanelAdministracion({
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {cargandoBitacora && registros.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-[var(--text-secondary)]">
-                      Cargando bitácora desde D1...
+                    <td colSpan={6} className="py-3">
+                      <RadarSkeleton variant="table" rows={4} label="Cargando bitácora de cambios..." />
                     </td>
                   </tr>
                 ) : registros.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-[var(--text-secondary)]">
-                      Sin registros de cambios para el filtro seleccionado.
+                    <td colSpan={6} className="py-4">
+                      <RadarEmptyState
+                        icono={<Activity className="h-5 w-5" />}
+                        titulo="Sin eventos en la bitácora"
+                        descripcion="No existen registros de cambios para el establecimiento seleccionado. Las operaciones de acceso, usuarios, PME y auditoría IA se registrarán aquí automáticamente."
+                        accion={
+                          filtroEstabId !== 'TODOS'
+                            ? {
+                                label: 'Ver todos los establecimientos',
+                                onClick: () => setFiltroEstabId('TODOS'),
+                              }
+                            : undefined
+                        }
+                      />
                     </td>
                   </tr>
                 ) : (

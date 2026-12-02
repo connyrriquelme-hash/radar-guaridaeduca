@@ -101,9 +101,9 @@ export function TableroEjecutivo({
 
         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
           <div
-            className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold ${semaforoStyles}`}
+            className={`radar-badge px-3 py-1.5 text-xs ${semaforoStyles}`}
           >
-            <span className="h-2 w-2 rounded-full bg-current" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
             {semaforoTexto}
           </div>
           <button
@@ -120,16 +120,16 @@ export function TableroEjecutivo({
       {/* 4 KPIs Principales */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
-          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
-            <span>Índice de Concreción Real</span>
-            <Gauge className="h-4 w-4 text-[var(--accent-primary)]" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="radar-meta-label">Índice de Concreción Real</span>
+            <Gauge className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
               {evaluacion.indice_concrecion_real_pct}%
             </span>
-            <span className="tabular-nums text-xs text-[var(--text-secondary)]">
-              vs {evaluacion.avance_pedagogico_bruto_pct}% declarado
+            <span className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
+              vs {evaluacion.avance_pedagogico_bruto_pct}% decl.
             </span>
           </div>
           <p className="mt-2 text-xs text-[var(--text-secondary)]">
@@ -141,12 +141,11 @@ export function TableroEjecutivo({
           className="radar-card rounded-xl border p-5 transition-colors duration-200"
           style={{ borderColor: 'var(--status-critical-border)' }}
         >
-          <div
-            className="flex items-center justify-between text-xs font-medium"
-            style={{ color: 'var(--status-critical)' }}
-          >
-            <span>Exposición Máxima SIE</span>
-            <Coins className="h-4 w-4" style={{ color: 'var(--status-critical)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span className="radar-meta-label" style={{ color: 'var(--status-critical)' }}>
+              Exposición Máxima SIE
+            </span>
+            <Coins className="h-4 w-4 shrink-0" style={{ color: 'var(--status-critical)' }} />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span
@@ -166,15 +165,15 @@ export function TableroEjecutivo({
         </div>
 
         <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
-          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
-            <span>Cumplimiento Normativo</span>
-            <CheckCircle2 className="h-4 w-4" style={{ color: 'var(--status-ok)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span className="radar-meta-label">Cumplimiento Normativo</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--status-ok)' }} />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
               {evaluacion.cumplimiento_normativo_pct}%
             </span>
-            <span className="tabular-nums text-xs text-[var(--text-secondary)]">
+            <span className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
               ({evaluacion.obligaciones_cumplidas_count}/{evaluacion.obligaciones_aplicables_count}{' '}
               normas)
             </span>
@@ -185,15 +184,15 @@ export function TableroEjecutivo({
         </div>
 
         <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
-          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
-            <span>Ejecución Financiera PME</span>
-            <TrendingUp className="h-4 w-4" style={{ color: 'var(--status-warn)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span className="radar-meta-label">Ejecución Financiera PME</span>
+            <TrendingUp className="h-4 w-4 shrink-0" style={{ color: 'var(--status-warn)' }} />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
               {evaluacion.ejecucion_financiera_global_pct}%
             </span>
-            <span className="tabular-nums text-xs text-[var(--text-secondary)]">
+            <span className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
               Mes {evaluacion.mes_escolar} / 12
             </span>
           </div>

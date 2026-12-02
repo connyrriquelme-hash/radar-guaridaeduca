@@ -8,7 +8,6 @@ import {
   Coins,
   Download,
   Gauge,
-  Loader2,
   Lock,
   Search,
   ShieldAlert,
@@ -21,6 +20,7 @@ import type {
 } from '../shared/contracts/radar-v2-contracts';
 import { exportarRankingRedCsv } from '../shared/utils/exportar-pme-csv';
 import { DEPENDENCIA_LABELS, SEVERIDAD_SIE_STYLES, formatClp } from './formatters';
+import { RadarEmptyState, RadarSkeleton } from './ui/EstadosVisuales';
 
 interface ConsolaSostenedorProps {
   resumen: ResumenSostenedor | null;
@@ -37,27 +37,23 @@ type OrdenColumna = 'exposicion_utm' | 'concrecion_real' | 'cumplimiento_normati
 const RIESGO_STYLES: Record<NivelRiesgoRed, { label: string; badge: string; fill: string }> = {
   CRITICO: {
     label: 'Crítico',
-    badge:
-      'border-red-200 bg-red-50 text-red-700 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300',
-    fill: '#ef4444',
+    badge: 'radar-badge-critical',
+    fill: 'var(--status-critical)',
   },
   ALTO: {
     label: 'Alto',
-    badge:
-      'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300',
-    fill: '#f59e0b',
+    badge: 'radar-badge-warn',
+    fill: 'var(--status-warn)',
   },
   MODERADO: {
     label: 'Moderado',
-    badge:
-      'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300',
-    fill: '#38bdf8',
+    badge: 'radar-badge-accent',
+    fill: 'var(--accent-primary)',
   },
   BAJO: {
     label: 'Bajo',
-    badge:
-      'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300',
-    fill: '#10b981',
+    badge: 'radar-badge-ok',
+    fill: 'var(--status-ok)',
   },
 };
 
@@ -106,12 +102,14 @@ function MatrizRiesgoRedSVG({
             y={padT}
             width={midX - padL}
             height={midY - padT}
-            fill="rgba(239, 68, 68, 0.08)"
+            fill="var(--status-critical-bg)"
+            fillOpacity={0.55}
           />
           <text
             x={padL + 8}
             y={padT + 14}
-            className="fill-red-700 text-[10px] font-semibold dark:fill-red-300"
+            fill="var(--status-critical)"
+            className="text-[10px] font-semibold"
           >
             Prioridad de Intervención
           </text>
@@ -122,13 +120,15 @@ function MatrizRiesgoRedSVG({
             y={midY}
             width={padL + innerW - midX}
             height={padT + innerH - midY}
-            fill="rgba(16, 185, 129, 0.08)"
+            fill="var(--status-ok-bg)"
+            fillOpacity={0.55}
           />
           <text
             x={padL + innerW - 8}
             y={padT + innerH - 8}
             textAnchor="end"
-            className="fill-emerald-700 text-[10px] font-semibold dark:fill-emerald-300"
+            fill="var(--status-ok)"
+            className="text-[10px] font-semibold"
           >
             Referente de Red
           </text>
@@ -160,8 +160,8 @@ function MatrizRiesgoRedSVG({
             width={innerW}
             height={innerH}
             fill="none"
-            stroke="var(--border-strong)"
-            strokeWidth={1}
+            stroke="var(--border-subtle)"
+            strokeWidth={1.2}
           />
 
           {/* Ticks Eje X (0%, 25%, 50%, 75%, 100%) */}
@@ -219,17 +219,28 @@ function MatrizRiesgoRedSVG({
             return (
               <g
                 key={estab.id}
+                tabIndex={0}
+                role="button"
+                aria-label={`${estab.nombre}, RBD ${estab.rbd}, Concreción Real ${estab.concrecion_real}%, Exposición ${estab.exposicion_utm} UTM`}
                 onMouseEnter={() => setHoverId(estab.id)}
                 onMouseLeave={() => setHoverId(null)}
+                onFocus={() => setHoverId(estab.id)}
+                onBlur={() => setHoverId(null)}
                 onClick={() => onSelect(estab)}
-                className="cursor-pointer"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelect(estab);
+                  }
+                }}
+                className="cursor-pointer outline-none"
               >
                 <circle
                   cx={cx}
                   cy={cy}
                   r={isHover ? r + 3 : r}
                   fill={fill}
-                  fillOpacity={0.85}
+                  fillOpacity={0.88}
                   stroke="var(--bg-surface)"
                   strokeWidth={2}
                   className="transition-all duration-200"
@@ -248,29 +259,41 @@ function MatrizRiesgoRedSVG({
         </svg>
       </div>
 
-      {/* Tooltip / Lectura de nodo */}
-      <div className="radar-surface-2 mt-2 min-h-[38px] rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs">
+      {/* Tooltip / Tarjeta flotante de lectura de nodo */}
+      <div
+        className={`mt-2.5 min-h-[44px] rounded-xl border px-3.5 py-2.5 text-xs transition-all duration-150 ${
+          hovered ? 'radar-card-elevated' : 'radar-surface-2 border-[var(--border-subtle)]'
+        }`}
+      >
         {hovered ? (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <strong className="text-[var(--text-primary)]">{hovered.nombre}</strong>{' '}
-              <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                (RBD {hovered.rbd} · {hovered.comuna})
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                className={`radar-badge px-2 py-0.5 text-[10px] ${RIESGO_STYLES[hovered.nivel_riesgo].badge}`}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                {RIESGO_STYLES[hovered.nivel_riesgo].label}
+              </span>
+              <strong className="truncate text-[var(--text-primary)]">{hovered.nombre}</strong>
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                RBD {hovered.rbd} · {hovered.comuna}
               </span>
             </div>
-            <div className="flex items-center gap-3 font-mono text-[11px]">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums">
               <span className="font-semibold text-[var(--accent-text)]">
                 Real {hovered.concrecion_real}%
               </span>
-              <span className="font-semibold text-red-700 dark:text-red-300">
+              <span className="font-semibold" style={{ color: 'var(--status-ok)' }}>
+                SIE {hovered.cumplimiento_normativo}%
+              </span>
+              <span className="font-semibold" style={{ color: 'var(--status-critical)' }}>
                 {hovered.exposicion_utm.toLocaleString('es-CL')} UTM
               </span>
-              <span className="text-[var(--text-secondary)]">Clic para abrir tablero →</span>
             </div>
           </div>
         ) : (
           <span className="text-[var(--text-secondary)]">
-            Pasa el cursor sobre un establecimiento para ver métricas o haz clic en el nodo para abrir su Tablero Ejecutivo
+            Pasa el cursor o enfoca un establecimiento para ver métricas clave, o haz clic en el nodo para abrir su Tablero Ejecutivo
           </span>
         )}
       </div>
@@ -326,18 +349,20 @@ export function ConsolaSostenedor({
 
   if (cargando && !resumen) {
     return (
-      <div className="radar-card flex items-center justify-center gap-2 rounded-xl border p-12 text-sm text-[var(--text-secondary)]">
-        <Loader2 className="h-5 w-5 animate-spin text-[var(--accent)]" />
-        Consolidando indicadores de la red institucional...
-      </div>
+      <RadarSkeleton
+        variant="kpi-grid"
+        label="Consolidando indicadores de la red institucional..."
+      />
     );
   }
 
   if (!resumen) {
     return (
-      <div className="radar-card rounded-xl border p-6 text-xs text-[var(--text-secondary)]">
-        No se pudo cargar el resumen consolidado de red.
-      </div>
+      <RadarEmptyState
+        icono={<Building2 className="h-5 w-5" />}
+        titulo="Resumen de red no disponible"
+        descripcion="No se pudo consolidar el estado de la red institucional en este momento. Intenta recargar o seleccionar otro mes escolar."
+      />
     );
   }
 
@@ -461,15 +486,14 @@ export function ConsolaSostenedor({
           className="radar-card rounded-xl border p-5 transition-colors duration-200"
           style={{ borderColor: 'var(--status-critical-border)' }}
         >
-          <div
-            className="flex items-center justify-between text-xs font-medium"
-            style={{ color: 'var(--status-critical)' }}
-          >
-            <span>Exposición SIE de la Red</span>
-            <Coins className="h-4 w-4" style={{ color: 'var(--status-critical)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span className="radar-meta-label" style={{ color: 'var(--status-critical)' }}>
+              Exposición SIE de la Red
+            </span>
+            <Coins className="h-4 w-4 shrink-0" style={{ color: 'var(--status-critical)' }} />
           </div>
           <div
-            className="radar-kpi-value mt-2 font-mono text-2xl font-bold"
+            className="radar-kpi-value mt-2.5 font-mono text-2xl font-bold"
             style={{ color: 'var(--status-critical)' }}
           >
             {resumen.resumen_red.exposicion_utm_total.toLocaleString('es-CL')} UTM
@@ -483,11 +507,11 @@ export function ConsolaSostenedor({
         </div>
 
         <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
-          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
-            <span>Concreción Real PME Red</span>
-            <Gauge className="h-4 w-4 text-[var(--accent-primary)]" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="radar-meta-label">Concreción Real PME Red</span>
+            <Gauge className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
+          <div className="mt-2.5 flex items-baseline gap-2">
             <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
               {resumen.resumen_red.concrecion_real_promedio}%
             </span>
@@ -496,6 +520,7 @@ export function ConsolaSostenedor({
                 brechaRedPts < 0 ? 'radar-badge-warn' : 'radar-badge-ok'
               }`}
             >
+              <span className="h-1.5 w-1.5 rounded-full bg-current" />
               {brechaRedPts > 0 ? `+${brechaRedPts}` : brechaRedPts} pts
             </span>
           </div>
@@ -505,11 +530,11 @@ export function ConsolaSostenedor({
         </div>
 
         <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
-          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
-            <span>Cumplimiento Normativo Red</span>
-            <CheckCircle2 className="h-4 w-4" style={{ color: 'var(--status-ok)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span className="radar-meta-label">Cumplimiento Normativo Red</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--status-ok)' }} />
           </div>
-          <div className="radar-kpi-value mt-2 text-3xl font-bold text-[var(--text-primary)]">
+          <div className="radar-kpi-value mt-2.5 text-3xl font-bold text-[var(--text-primary)]">
             {resumen.resumen_red.cumplimiento_normativo_promedio}%
           </div>
           <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
@@ -518,11 +543,11 @@ export function ConsolaSostenedor({
         </div>
 
         <div className="radar-card rounded-xl border p-5 transition-colors duration-200">
-          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
-            <span>Ejecución Financiera Consolidada</span>
-            <TrendingUp className="h-4 w-4" style={{ color: 'var(--status-warn)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span className="radar-meta-label">Ejecución Financiera Consolidada</span>
+            <TrendingUp className="h-4 w-4 shrink-0" style={{ color: 'var(--status-warn)' }} />
           </div>
-          <div className="radar-kpi-value mt-2 text-3xl font-bold text-[var(--text-primary)]">
+          <div className="radar-kpi-value mt-2.5 text-3xl font-bold text-[var(--text-primary)]">
             {resumen.resumen_red.ejecucion_financiera_promedio}%
           </div>
           <p className="mt-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
@@ -638,6 +663,20 @@ export function ConsolaSostenedor({
           </div>
         </div>
 
+        {establecimientosFiltrados.length === 0 ? (
+          <RadarEmptyState
+            icono={<Search className="h-5 w-5" />}
+            titulo="Sin establecimientos para los filtros aplicados"
+            descripcion="Ningún establecimiento coincide con tu búsqueda o filtro actual. Restablece los filtros para volver a ver toda la red."
+            accion={{
+              label: 'Limpiar filtros',
+              onClick: () => {
+                setBusqueda('');
+                setFiltroVista('TODOS');
+              },
+            }}
+          />
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[880px] border-collapse text-left text-xs">
             <thead>
@@ -675,7 +714,8 @@ export function ConsolaSostenedor({
 
                     <td className="whitespace-nowrap py-3.5 pr-4">
                       <div className="flex items-center gap-1.5">
-                        <span className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${risk.badge}`}>
+                        <span className={`radar-badge px-2 py-0.5 text-[10px] ${risk.badge}`}>
+                          <span className="h-1.5 w-1.5 rounded-full bg-current" />
                           {risk.label}
                         </span>
                         <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-secondary)] uppercase">
@@ -748,6 +788,7 @@ export function ConsolaSostenedor({
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </div>
   );
