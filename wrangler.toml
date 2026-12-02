@@ -8,3 +8,7 @@ binding = "DB"
 database_name = "radar-guaridaeduca-db"
 database_id = "1099c9d0-e422-461b-a2db-e0c6473db0f6"
 migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "R2_EVIDENCIAS"
+bucket_name = "radar-guaridaeduca-evidencias"

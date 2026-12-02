@@ -80,6 +80,12 @@ import {
   type SesionAutenticada,
 } from '../middleware/auth';
 import { hashPassword, verifyPassword } from '../utils/password';
+import {
+  construirR2KeyEvidencia,
+  ENTIDAD_TIPOS_PERMITIDOS,
+  validarArchivoEvidencia,
+  type EntidadTipoEvidencia,
+} from '../utils/evidencias-r2';
 
 type Bindings = AuthEnv;
 
@@ -2374,6 +2380,154 @@ app.post('/importar/resultados', async (c) => {
   );
 });
 
+app.get('/evidencias', async (c) => {
+  if (!c.env?.DB) {
+    return c.json({ error: 'Binding D1 DB no disponible.' }, 503);
+  }
+
+  const establecimientoId = c.req.query('establecimiento_id')?.trim();
+  const entidadTipo = c.req.query('entidad_tipo')?.trim().toUpperCase();
+  const entidadId = c.req.query('entidad_id')?.trim();
+
+  if (!establecimientoId) {
+    return c.json({ error: 'Debes indicar establecimiento_id para consultar evidencias.' }, 400);
+  }
+
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), establecimientoId);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
+
+  if (entidadTipo && !ENTIDAD_TIPOS_PERMITIDOS.includes(entidadTipo as EntidadTipoEvidencia)) {
+    return c.json({ error: 'entidad_tipo debe ser NORMA o PME.' }, 400);
+  }
+
+  try {
+    let query = `SELECT id, establecimiento_id, entidad_tipo, entidad_id, nombre_archivo, content_type, tamano_bytes, r2_key, subido_por_email, creado_en
+                 FROM evidencias_documentales
+                 WHERE establecimiento_id = ?`;
+    const bindings: unknown[] = [establecimientoId];
+
+    if (entidadTipo) {
+      query += ' AND entidad_tipo = ?';
+      bindings.push(entidadTipo);
+    }
+    if (entidadId) {
+      query += ' AND entidad_id = ?';
+      bindings.push(entidadId);
+    }
+    query += ' ORDER BY creado_en DESC LIMIT 200';
+
+    const res = await c.env.DB.prepare(query).bind(...bindings).all<Record<string, unknown>>();
+    return c.json({ ok: true, evidencias: res.results ?? [] });
+  } catch {
+    return c.json(
+      { error: 'La tabla evidencias_documentales no está disponible. Aplica la migración 0007 en D1.' },
+      503
+    );
+  }
+});
+
+app.get('/evidencias/:id/descargar', requireAuthMiddleware, async (c) => {
+  if (!c.env?.DB) {
+    return c.json({ error: 'Binding D1 DB no disponible.' }, 503);
+  }
+  if (!c.env?.R2_EVIDENCIAS) {
+    return c.json(
+      { error: 'El repositorio de archivos R2 (R2_EVIDENCIAS) no está configurado en este entorno.' },
+      503
+    );
+  }
+
+  const id = c.req.param('id');
+  const row = await c.env.DB.prepare(
+    `SELECT id, establecimiento_id, nombre_archivo, content_type, r2_key
+     FROM evidencias_documentales WHERE id = ? LIMIT 1`
+  )
+    .bind(id)
+    .first<{
+      id: string;
+      establecimiento_id: string;
+      nombre_archivo: string;
+      content_type: string;
+      r2_key: string;
+    }>();
+
+  if (!row) {
+    return c.json({ error: 'Evidencia documental no encontrada.' }, 404);
+  }
+
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), row.establecimiento_id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
+
+  const obj = await c.env.R2_EVIDENCIAS.get(row.r2_key);
+  if (!obj) {
+    return c.json({ error: 'El archivo binario no existe en Cloudflare R2.' }, 404);
+  }
+
+  const safeFilename = row.nombre_archivo.replace(/["\\\r\n]/g, '_');
+  const headers = new Headers();
+  headers.set('Content-Type', row.content_type || 'application/octet-stream');
+  headers.set('Content-Disposition', `attachment; filename="${safeFilename}"`);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  return new Response(obj.body as unknown as BodyInit, { status: 200, headers });
+});
+
+app.delete('/evidencias/:id', requireAuthMiddleware, async (c) => {
+  if (!c.env?.DB) {
+    return c.json({ error: 'Binding D1 DB no disponible.' }, 503);
+  }
+  if (!c.env?.R2_EVIDENCIAS) {
+    return c.json(
+      { error: 'El repositorio de archivos R2 (R2_EVIDENCIAS) no está configurado en este entorno.' },
+      503
+    );
+  }
+
+  const id = c.req.param('id');
+  const row = await c.env.DB.prepare(
+    `SELECT id, establecimiento_id, entidad_tipo, entidad_id, nombre_archivo, r2_key
+     FROM evidencias_documentales WHERE id = ? LIMIT 1`
+  )
+    .bind(id)
+    .first<{
+      id: string;
+      establecimiento_id: string;
+      entidad_tipo: string;
+      entidad_id: string;
+      nombre_archivo: string;
+      r2_key: string;
+    }>();
+
+  if (!row) {
+    return c.json({ error: 'Evidencia documental no encontrada.' }, 404);
+  }
+
+  const perm = verificarPermisoEstablecimiento(c.get('sesion'), row.establecimiento_id);
+  if (!perm.permitido) {
+    return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+  }
+
+  await c.env.R2_EVIDENCIAS.delete(row.r2_key);
+  await c.env.DB.prepare('DELETE FROM evidencias_documentales WHERE id = ?').bind(id).run();
+
+  await registrarBitacora(c.env.DB, c.get('sesion'), {
+    accion: 'ELIMINAR_EVIDENCIA',
+    entidad: 'evidencia_documental',
+    entidad_id: id,
+    establecimiento_id: row.establecimiento_id,
+    detalle: {
+      entidad_tipo: row.entidad_tipo,
+      entidad_id: row.entidad_id,
+      nombre_archivo: row.nombre_archivo,
+    },
+  });
+
+  return c.json({ ok: true, id });
+});
+
 app.get('/evidencias/:establecimientoId', async (c) => {
   const establecimientoId = c.req.param('establecimientoId');
   if (!c.env?.DB) return c.json({ evidencias: [] });
@@ -2398,6 +2552,146 @@ app.get('/evidencias/:establecimientoId', async (c) => {
 app.post('/evidencias', async (c) => {
   if (!c.env?.DB) return c.json({ error: 'Binding D1 DB no disponible' }, 503);
 
+  const contentTypeHeader = (c.req.header('Content-Type') ?? '').toLowerCase();
+
+  // Modo Fase 7.1: Subida de evidencia binaria a Cloudflare R2 (multipart/form-data)
+  if (contentTypeHeader.includes('multipart/form-data')) {
+    if (!c.env?.R2_EVIDENCIAS) {
+      return c.json(
+        { error: 'El repositorio de archivos R2 (R2_EVIDENCIAS) no está configurado en este entorno.' },
+        503
+      );
+    }
+
+    let formData: FormData;
+    try {
+      formData = await c.req.formData();
+    } catch {
+      return c.json({ error: 'Formulario multipart/form-data inválido.' }, 400);
+    }
+
+    const archivoRaw = formData.get('archivo') ?? formData.get('file');
+    const establecimientoId = String(formData.get('establecimiento_id') ?? '').trim();
+    const entidadTipoRaw = String(formData.get('entidad_tipo') ?? '').trim().toUpperCase();
+    const entidadId = String(formData.get('entidad_id') ?? '').trim();
+
+    if (!establecimientoId || !entidadId) {
+      return c.json(
+        { error: 'Debes indicar establecimiento_id, entidad_tipo (NORMA o PME) y entidad_id.' },
+        400
+      );
+    }
+
+    if (!ENTIDAD_TIPOS_PERMITIDOS.includes(entidadTipoRaw as EntidadTipoEvidencia)) {
+      return c.json({ error: 'entidad_tipo debe ser NORMA o PME.' }, 400);
+    }
+    const entidadTipo = entidadTipoRaw as EntidadTipoEvidencia;
+
+    const perm = verificarPermisoEstablecimiento(c.get('sesion'), establecimientoId);
+    if (!perm.permitido) {
+      return c.json({ error: perm.mensaje, codigo: 'PERMISO_DIRECTOR_DENEGADO' }, 403);
+    }
+
+    if (!archivoRaw || typeof archivoRaw === 'string') {
+      return c.json({ error: 'Debes adjuntar un archivo válido en el campo "archivo" o "file".' }, 400);
+    }
+
+    const archivo = archivoRaw as File;
+    const validacion = validarArchivoEvidencia({
+      nombre: archivo.name || 'evidencia.pdf',
+      contentType: archivo.type || '',
+      tamanoBytes: archivo.size,
+    });
+    if (!validacion.valido) {
+      return c.json({ error: validacion.error }, 400);
+    }
+
+    const evId = `evd-${crypto.randomUUID().slice(0, 12)}`;
+    const r2Key = construirR2KeyEvidencia({
+      establecimientoId,
+      entidadTipo,
+      entidadId,
+      uuid: crypto.randomUUID(),
+      nombreSanitizado: validacion.nombreSanitizado,
+    });
+
+    const buffer = await archivo.arrayBuffer();
+    await c.env.R2_EVIDENCIAS.put(r2Key, buffer, {
+      httpMetadata: {
+        contentType: validacion.contentTypeNormalizado,
+      },
+      customMetadata: {
+        establecimiento_id: establecimientoId,
+        entidad_tipo: entidadTipo,
+        entidad_id: entidadId,
+        evidencia_id: evId,
+      },
+    });
+
+    const sesion = c.get('sesion');
+    const subidoPorEmail = sesion?.email ?? LEGACY_USUARIO_EMAIL;
+
+    try {
+      await c.env.DB.prepare(
+        `INSERT INTO evidencias_documentales (
+          id, establecimiento_id, entidad_tipo, entidad_id, nombre_archivo,
+          content_type, tamano_bytes, r2_key, subido_por_email
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          evId,
+          establecimientoId,
+          entidadTipo,
+          entidadId,
+          validacion.nombreSanitizado,
+          validacion.contentTypeNormalizado,
+          archivo.size,
+          r2Key,
+          subidoPorEmail
+        )
+        .run();
+    } catch {
+      // Revertir objeto en R2 si falla inserción en D1
+      await c.env.R2_EVIDENCIAS.delete(r2Key).catch(() => {});
+      return c.json(
+        { error: 'No se pudo registrar la evidencia en D1. Verifica que la migración 0007 esté aplicada.' },
+        503
+      );
+    }
+
+    await registrarBitacora(c.env.DB, sesion, {
+      accion: 'SUBIR_EVIDENCIA',
+      entidad: 'evidencia_documental',
+      entidad_id: evId,
+      establecimiento_id: establecimientoId,
+      detalle: {
+        entidad_tipo: entidadTipo,
+        entidad_id: entidadId,
+        nombre_archivo: validacion.nombreSanitizado,
+        tamano_bytes: archivo.size,
+      },
+    });
+
+    return c.json(
+      {
+        ok: true,
+        evidencia: {
+          id: evId,
+          establecimiento_id: establecimientoId,
+          entidad_tipo: entidadTipo,
+          entidad_id: entidadId,
+          nombre_archivo: validacion.nombreSanitizado,
+          content_type: validacion.contentTypeNormalizado,
+          tamano_bytes: archivo.size,
+          r2_key: r2Key,
+          subido_por_email: subidoPorEmail,
+        },
+      },
+      201
+    );
+  }
+
+  // Modo Fase 3 retrocompatible: Registro JSON de verificador PME (CierreAnualPME)
   let body: unknown;
   try {
     body = await c.req.json();

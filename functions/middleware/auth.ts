@@ -1,9 +1,10 @@
 import type { Context, Next } from 'hono';
-import type { D1Database } from '@cloudflare/workers-types';
+import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import type { RolSesion } from '../../src/shared/contracts/radar-v2-contracts';
 
 export interface AuthEnv {
   DB?: D1Database;
+  R2_EVIDENCIAS?: R2Bucket;
   GROQ_API_KEY?: string;
   GROQ_MODEL?: string;
   GROQ_MAX_CHARS?: string;
