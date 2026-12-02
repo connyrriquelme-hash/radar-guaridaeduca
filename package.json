@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "pages:dev": "wrangler pages dev dist --d1=DB",
     "db:migrate:local": "wrangler d1 migrations apply radar-guaridaeduca-db --local",
@@ -29,6 +30,7 @@
     "tailwindcss": "^4.0.9",
     "typescript": "^5.7.3",
     "vite": "^6.2.0",
+    "vitest": "^5.1.2",
     "wrangler": "^4.169.1"
   },
   "allowScripts": {

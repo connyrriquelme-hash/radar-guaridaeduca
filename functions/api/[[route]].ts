@@ -446,6 +446,91 @@ app.get('/auth/estado', (c) => responderEstadoSesion(c));
 app.get('/auth/session', (c) => responderEstadoSesion(c));
 app.get('/auth/me', (c) => responderEstadoSesion(c));
 
+const LOGIN_RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutos
+const LOGIN_RATE_MAX_ATTEMPTS = 5;
+
+async function verificarBloqueoLogin(
+  db: D1Database | undefined,
+  clave: string
+): Promise<{ bloqueado: boolean; minutosRestantes: number }> {
+  if (!db) return { bloqueado: false, minutosRestantes: 0 };
+  try {
+    const row = await db
+      .prepare(
+        'SELECT intentos, ventana_inicio_ms FROM login_intentos_fallidos WHERE clave_identificador = ? LIMIT 1'
+      )
+      .bind(clave)
+      .first<{ intentos: number; ventana_inicio_ms: number }>();
+
+    if (!row) return { bloqueado: false, minutosRestantes: 0 };
+    const elapsed = Date.now() - row.ventana_inicio_ms;
+    if (elapsed >= LOGIN_RATE_WINDOW_MS) {
+      return { bloqueado: false, minutosRestantes: 0 };
+    }
+    if (row.intentos >= LOGIN_RATE_MAX_ATTEMPTS) {
+      const minutosRestantes = Math.max(1, Math.ceil((LOGIN_RATE_WINDOW_MS - elapsed) / 60000));
+      return { bloqueado: true, minutosRestantes };
+    }
+    return { bloqueado: false, minutosRestantes: 0 };
+  } catch {
+    // Si la migración 0006 aún no se aplicó, no bloquear el acceso
+    return { bloqueado: false, minutosRestantes: 0 };
+  }
+}
+
+async function registrarIntentoFallidoLogin(
+  db: D1Database | undefined,
+  clave: string
+): Promise<void> {
+  if (!db) return;
+  try {
+    const now = Date.now();
+    const row = await db
+      .prepare(
+        'SELECT intentos, ventana_inicio_ms FROM login_intentos_fallidos WHERE clave_identificador = ? LIMIT 1'
+      )
+      .bind(clave)
+      .first<{ intentos: number; ventana_inicio_ms: number }>();
+
+    if (!row || now - row.ventana_inicio_ms >= LOGIN_RATE_WINDOW_MS) {
+      await db
+        .prepare(
+          `INSERT INTO login_intentos_fallidos (clave_identificador, intentos, ventana_inicio_ms, actualizado_en)
+           VALUES (?, 1, ?, datetime('now'))
+           ON CONFLICT(clave_identificador) DO UPDATE SET
+             intentos = 1,
+             ventana_inicio_ms = excluded.ventana_inicio_ms,
+             actualizado_en = datetime('now')`
+        )
+        .bind(clave, now)
+        .run();
+    } else {
+      await db
+        .prepare(
+          `UPDATE login_intentos_fallidos
+           SET intentos = intentos + 1, actualizado_en = datetime('now')
+           WHERE clave_identificador = ?`
+        )
+        .bind(clave)
+        .run();
+    }
+  } catch {
+    // Tolerante a migración pendiente
+  }
+}
+
+async function limpiarIntentosLogin(db: D1Database | undefined, clave: string): Promise<void> {
+  if (!db) return;
+  try {
+    await db
+      .prepare('DELETE FROM login_intentos_fallidos WHERE clave_identificador = ?')
+      .bind(clave)
+      .run();
+  } catch {
+    // Tolerante a migración pendiente
+  }
+}
+
 app.post('/auth/login', async (c) => {
   let body: unknown;
   try {
@@ -458,6 +543,26 @@ app.post('/auth/login', async (c) => {
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0]?.message ?? 'Datos de acceso inválidos.';
     return c.json({ error: firstIssue, detalles: parsed.error.flatten() }, 422);
+  }
+
+  const clientIp =
+    c.req.header('CF-Connecting-IP')?.trim() ||
+    c.req.header('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    'local';
+  const rateKey =
+    'email' in parsed.data
+      ? `email:${parsed.data.email.trim().toLowerCase()}`
+      : `master:${clientIp}`;
+
+  const bloqueo = await verificarBloqueoLogin(c.env?.DB, rateKey);
+  if (bloqueo.bloqueado) {
+    return c.json(
+      {
+        error: `Demasiados intentos fallidos de inicio de sesión. Por seguridad, espera ${bloqueo.minutosRestantes} minuto(s) antes de volver a intentarlo.`,
+        codigo: 'RATE_LIMIT_LOGIN',
+      },
+      429
+    );
   }
 
   const isHttps = c.req.url.startsWith('https://');
@@ -486,11 +591,13 @@ app.post('/auth/login', async (c) => {
       }>();
 
     if (!userRow || userRow.activo !== 1) {
+      await registrarIntentoFallidoLogin(c.env.DB, rateKey);
       return c.json({ error: 'Credenciales institucionales inválidas o cuenta desactivada.' }, 401);
     }
 
     const passwordOk = await verifyPassword(parsed.data.password, userRow.password_hash);
     if (!passwordOk) {
+      await registrarIntentoFallidoLogin(c.env.DB, rateKey);
       return c.json({ error: 'Credenciales institucionales inválidas o cuenta desactivada.' }, 401);
     }
 
@@ -502,6 +609,7 @@ app.post('/auth/login', async (c) => {
       );
     }
 
+    await limpiarIntentosLogin(c.env.DB, rateKey);
     await c.env.DB.prepare(
       `UPDATE usuarios_institucionales SET ultimo_acceso = datetime('now') WHERE id = ?`
     )
@@ -545,9 +653,11 @@ app.post('/auth/login', async (c) => {
   // Modo 2: Clave Maestra retrocompatible ({ access_code, rol?, establecimiento_id? })
   const { access_code, rol, establecimiento_id } = parsed.data;
   if (!validarCodigoAcceso(access_code, c.env, rol)) {
+    await registrarIntentoFallidoLogin(c.env?.DB, rateKey);
     return c.json({ error: 'Clave de acceso institucional incorrecta.' }, 401);
   }
 
+  await limpiarIntentosLogin(c.env?.DB, rateKey);
   const estabAsignado = rol === 'DIRECTOR' ? (establecimiento_id ?? null) : null;
   const token = await crearTokenSesion(c.env, rol, estabAsignado, {
     usuario_id: LEGACY_USUARIO_ID,

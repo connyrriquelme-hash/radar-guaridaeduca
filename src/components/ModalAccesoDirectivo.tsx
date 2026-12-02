@@ -121,6 +121,13 @@ export function ModalAccesoDirectivo({
         establecimiento_id?: string | null;
       };
       if (!res.ok || !json.ok) {
+        if (res.status === 429) {
+          setError(
+            json.error ??
+              'Demasiados intentos fallidos de inicio de sesión. Espera 15 minutos antes de volver a intentarlo.'
+          );
+          return;
+        }
         setError(json.error ?? 'Credenciales institucionales inválidas.');
         return;
       }

@@ -15,7 +15,7 @@ import {
 // Incluye sanitización contra CSV Formula Injection (=, +, -, @, \t, \r)
 // =============================================================================
 
-function escaparCeldaCsv(valor: string | number | null | undefined): string {
+export function escaparCeldaCsv(valor: string | number | null | undefined): string {
   if (valor === null || valor === undefined) return '';
   let texto = String(valor)
     .replace(/\r?\n/g, ' ')
@@ -27,13 +27,13 @@ function escaparCeldaCsv(valor: string | number | null | undefined): string {
     texto = `'${texto}`;
   }
 
-  if (texto.includes(';') || texto.includes('"') || texto.includes('\n')) {
+  if (texto.includes(';') || texto.includes(',') || texto.includes('"') || texto.includes('\n')) {
     return `"${texto.replace(/"/g, '""')}"`;
   }
   return texto;
 }
 
-function construirCsvExcelChile(
+export function construirCsvExcelChile(
   encabezados: string[],
   filas: Array<Array<string | number | null | undefined>>
 ): string {
