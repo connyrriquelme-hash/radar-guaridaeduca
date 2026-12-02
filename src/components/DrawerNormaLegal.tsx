@@ -91,14 +91,14 @@ export function DrawerNormaLegal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/55 backdrop-blur-xs print:hidden"
+      className="radar-animate-backdrop fixed inset-0 z-50 flex justify-end bg-slate-950/55 backdrop-blur-xs print:hidden"
       onClick={onCerrar}
       role="dialog"
       aria-modal="true"
       aria-label={`Ficha legal ${norma.codigo}`}
     >
       <div
-        className="radar-card flex h-full w-full max-w-md flex-col border-l border-[var(--border-strong)] shadow-2xl transition-colors duration-200"
+        className="radar-card-elevated radar-animate-drawer-right flex h-full w-full max-w-md flex-col rounded-none border-l border-[var(--border-strong)] transition-colors duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Encabezado */}

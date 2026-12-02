@@ -605,7 +605,7 @@ export function App() {
 
   return (
     <>
-      <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200 print:hidden">
+      <div className="flex min-h-screen overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200 print:hidden">
         {/* Navegación Lateral Fija y Colapsable (Escritorio) */}
         <aside
           className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width,background-color] duration-200 lg:flex ${
@@ -784,11 +784,11 @@ export function App() {
         {menuMovilAbierto && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
             <div
-              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              className="radar-animate-backdrop fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
               onClick={() => setMenuMovilAbierto(false)}
               aria-hidden="true"
             />
-            <div className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl">
+            <div className="radar-animate-drawer-left relative z-10 flex h-full w-72 max-w-[82vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl">
               <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">

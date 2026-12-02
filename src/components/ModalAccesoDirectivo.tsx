@@ -143,8 +143,8 @@ export function ModalAccesoDirectivo({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs print:hidden">
-      <div className="radar-card w-full max-w-md rounded-xl border p-6 shadow-2xl transition-colors duration-200">
+    <div className="radar-animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs print:hidden">
+      <div className="radar-card-elevated radar-animate-modal w-full max-w-md rounded-xl border p-6 transition-colors duration-200">
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-[var(--accent)]" />
@@ -379,7 +379,7 @@ export function ModalAccesoDirectivo({
             <button
               type="submit"
               disabled={cargando}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)] transition duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {cargando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {modo === 'cuenta'

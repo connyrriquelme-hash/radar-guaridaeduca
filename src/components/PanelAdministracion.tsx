@@ -449,7 +449,7 @@ export function PanelAdministracion({
                 <button
                   type="submit"
                   disabled={creandoUsuario}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)] transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-on)] transition duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {creandoUsuario ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -490,17 +490,17 @@ export function PanelAdministracion({
               </div>
             )}
 
-            <div className="overflow-x-auto">
+            <div className="radar-table-wrap">
               <table className="w-full min-w-[820px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                    <th className="py-2.5 pr-4">Nombre</th>
-                    <th className="py-2.5 pr-4">Correo</th>
-                    <th className="py-2.5 pr-4">Rol</th>
-                    <th className="py-2.5 pr-4">Establecimiento / RBD</th>
-                    <th className="py-2.5 pr-4">Estado</th>
-                    <th className="py-2.5 pr-4">Último acceso</th>
-                    <th className="py-2.5 text-right print:hidden">Acciones</th>
+                    <th className="px-3.5 py-2.5">Nombre</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Correo</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Rol</th>
+                    <th className="px-3 py-2.5">Establecimiento / RBD</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Estado</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Último acceso</th>
+                    <th className="whitespace-nowrap px-3.5 py-2.5 text-right print:hidden">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -667,16 +667,16 @@ export function PanelAdministracion({
             </div>
           )}
 
-          <div className="overflow-x-auto">
+          <div className="radar-table-wrap">
             <table className="w-full min-w-[840px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                  <th className="py-2.5 pr-4">Fecha / Hora (UTC)</th>
-                  <th className="py-2.5 pr-4">Usuario</th>
-                  <th className="py-2.5 pr-4">Acción</th>
-                  <th className="py-2.5 pr-4">Entidad</th>
-                  <th className="py-2.5 pr-4">Establecimiento</th>
-                  <th className="py-2.5">Resumen</th>
+                  <th className="whitespace-nowrap px-3.5 py-2.5">Fecha / Hora (UTC)</th>
+                  <th className="whitespace-nowrap px-3 py-2.5">Usuario</th>
+                  <th className="whitespace-nowrap px-3 py-2.5">Acción</th>
+                  <th className="whitespace-nowrap px-3 py-2.5">Entidad</th>
+                  <th className="px-3 py-2.5">Establecimiento</th>
+                  <th className="px-3.5 py-2.5">Resumen</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">

@@ -471,7 +471,7 @@ export function ConsolaSostenedor({
                   'success'
                 );
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] print:hidden"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition duration-150 hover:border-[var(--accent)] hover:text-[var(--accent-text)] active:scale-[0.99] print:hidden"
             >
               <Download className="h-3.5 w-3.5 text-[var(--accent)]" />
               Exportar Red (.csv)
@@ -677,26 +677,26 @@ export function ConsolaSostenedor({
             }}
           />
         ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[880px] border-collapse text-left text-xs">
+        <div className="radar-table-wrap">
+          <table className="w-full min-w-[860px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                <th className="py-3 pr-4">Establecimiento / RBD</th>
-                <th className="py-3 pr-4">Riesgo / Origen</th>
-                <th className="py-3 pr-4">Concreción Real vs. Declarada</th>
-                <th className="py-3 pr-4 text-right">Cumpl. SIE</th>
-                <th className="py-3 pr-4 text-right">Exposición SIE</th>
-                <th className="py-3 pr-4 text-center">Alertas Crít.</th>
-                <th className="py-3 text-right">Acción</th>
+                <th className="px-3.5 py-3">Establecimiento / RBD</th>
+                <th className="whitespace-nowrap px-3 py-3">Riesgo / Origen</th>
+                <th className="whitespace-nowrap px-3 py-3">Concreción Real vs. Declarada</th>
+                <th className="whitespace-nowrap px-3 py-3 text-right">Cumpl. SIE</th>
+                <th className="whitespace-nowrap px-3 py-3 text-right">Exposición SIE</th>
+                <th className="whitespace-nowrap px-3 py-3 text-center">Alertas Crít.</th>
+                <th className="whitespace-nowrap px-3.5 py-3 text-right">Acción</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
               {establecimientosFiltrados.map((e) => {
                 const risk = RIESGO_STYLES[e.nivel_riesgo];
                 return (
-                  <tr key={e.id} className="align-middle hover:bg-[var(--bg-surface-2)]/70">
-                    <td className="py-3.5 pr-4">
-                      <div className="flex items-center gap-2">
+                  <tr key={e.id} className="align-middle">
+                    <td className="px-3.5 py-3.5">
+                      <div className="flex items-center gap-2 whitespace-nowrap">
                         <span className="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
                           RBD {e.rbd}
                         </span>
@@ -704,7 +704,10 @@ export function ConsolaSostenedor({
                           {e.comuna} · {e.matricula.toLocaleString('es-CL')} est.
                         </span>
                       </div>
-                      <div className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                      <div
+                        className="mt-0.5 max-w-[260px] truncate font-semibold text-[var(--text-primary)]"
+                        title={e.nombre}
+                      >
                         {e.nombre}
                       </div>
                       <div className="text-[11px] text-[var(--text-secondary)]">
@@ -712,7 +715,7 @@ export function ConsolaSostenedor({
                       </div>
                     </td>
 
-                    <td className="whitespace-nowrap py-3.5 pr-4">
+                    <td className="whitespace-nowrap px-3 py-3.5">
                       <div className="flex items-center gap-1.5">
                         <span className={`radar-badge px-2 py-0.5 text-[10px] ${risk.badge}`}>
                           <span className="h-1.5 w-1.5 rounded-full bg-current" />

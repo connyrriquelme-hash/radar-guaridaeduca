@@ -255,7 +255,7 @@ export function PmeYRelojes({
                 );
               }}
               disabled={contexto.acciones_pme.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:opacity-50 print:hidden"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition duration-150 hover:border-[var(--accent)] hover:text-[var(--accent-text)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 print:hidden"
             >
               <Download className="h-3.5 w-3.5 text-[var(--accent)]" />
               Exportar CSV PME
@@ -266,7 +266,7 @@ export function PmeYRelojes({
                 setErrorForm(null);
                 setModalAccion(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-on)] transition hover:bg-[var(--accent-hover)] print:hidden"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-on)] transition duration-150 hover:bg-[var(--accent-hover)] active:scale-[0.99] print:hidden"
             >
               <Plus className="h-3.5 w-3.5" />
               Nueva Acción PME
@@ -274,22 +274,22 @@ export function PmeYRelojes({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] border-collapse text-left text-xs">
+        <div className="radar-table-wrap">
+          <table className="w-full min-w-[900px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                <th className="py-3 pr-4">Acción PME / EID</th>
-                <th className="py-3 pr-4">Fuente / Cargo</th>
-                <th className="py-3 pr-4">Financiero</th>
-                <th className="py-3 pr-4">Nivel MINEDUC</th>
-                <th className="py-3 pr-4">Calidad Evidencia</th>
-                <th className="py-3 text-right">Concreción Real</th>
+                <th className="px-3.5 py-3">Acción PME / EID</th>
+                <th className="whitespace-nowrap px-3 py-3">Fuente / Cargo</th>
+                <th className="whitespace-nowrap px-3 py-3">Financiero</th>
+                <th className="whitespace-nowrap px-3 py-3">Nivel MINEDUC</th>
+                <th className="whitespace-nowrap px-3 py-3">Calidad Evidencia</th>
+                <th className="whitespace-nowrap px-3.5 py-3 text-right">Concreción Real</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
               {contexto.acciones_pme.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-[var(--text-secondary)]">
+                  <td colSpan={6} className="px-4 py-6 text-center text-[var(--text-secondary)]">
                     Sin acciones PME registradas todavía. Haz clic en "+ Nueva Acción PME" para crear la primera.
                   </td>
                 </tr>
@@ -308,9 +308,9 @@ export function PmeYRelojes({
                       : 0;
 
                   return (
-                    <tr key={accion.id} className="align-top hover:bg-[var(--bg-surface-2)]/70">
-                      <td className="py-3.5 pr-4">
-                        <div className="flex items-center gap-2">
+                    <tr key={accion.id} className="align-top">
+                      <td className="px-3.5 py-3.5">
+                        <div className="flex items-center gap-2 whitespace-nowrap">
                           <span className="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
                             {accion.codigo_accion}
                           </span>
@@ -318,7 +318,12 @@ export function PmeYRelojes({
                             {accion.codigo_eid}
                           </span>
                         </div>
-                        <div className="mt-1 font-medium text-[var(--text-primary)]">{accion.nombre}</div>
+                        <div
+                          className="mt-1 max-w-[280px] truncate font-medium text-[var(--text-primary)]"
+                          title={accion.nombre}
+                        >
+                          {accion.nombre}
+                        </div>
                         <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                           {ETIQUETAS_DIMENSION_PME[accion.dimension]} · {accion.subdimension}
                         </div>
