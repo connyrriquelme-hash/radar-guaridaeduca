@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Building2,
@@ -42,15 +42,7 @@ import {
 } from './shared/data/demo-establecimientos';
 import { useTheme } from './hooks/useTheme';
 import { TableroEjecutivo } from './components/TableroEjecutivo';
-import { PerfiladorNormativo } from './components/PerfiladorNormativo';
-import { PmeYRelojes } from './components/PmeYRelojes';
-import {
-  AuditoriaDocumentalIA,
-  type ResultadoAuditoriaUI,
-} from './components/AuditoriaDocumentalIA';
-import { CierreAnualPME } from './components/CierreAnualPME';
-import { ConsolaSostenedor } from './components/ConsolaSostenedor';
-import { PanelAdministracion } from './components/PanelAdministracion';
+import type { ResultadoAuditoriaUI } from './components/AuditoriaDocumentalIA';
 import { InformeEjecutivoPrint } from './components/InformeEjecutivoPrint';
 import { DossierCierrePrint } from './components/DossierCierrePrint';
 import {
@@ -62,7 +54,28 @@ import {
   buscarNormaPorReferencia,
   DrawerNormaLegal,
 } from './components/DrawerNormaLegal';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { RadarSkeleton } from './components/ui/EstadosVisuales';
 import { MESES_ESCOLARES } from './components/formatters';
+
+const PerfiladorNormativo = lazy(() =>
+  import('./components/PerfiladorNormativo').then((m) => ({ default: m.PerfiladorNormativo }))
+);
+const PmeYRelojes = lazy(() =>
+  import('./components/PmeYRelojes').then((m) => ({ default: m.PmeYRelojes }))
+);
+const AuditoriaDocumentalIA = lazy(() =>
+  import('./components/AuditoriaDocumentalIA').then((m) => ({ default: m.AuditoriaDocumentalIA }))
+);
+const CierreAnualPME = lazy(() =>
+  import('./components/CierreAnualPME').then((m) => ({ default: m.CierreAnualPME }))
+);
+const ConsolaSostenedor = lazy(() =>
+  import('./components/ConsolaSostenedor').then((m) => ({ default: m.ConsolaSostenedor }))
+);
+const PanelAdministracion = lazy(() =>
+  import('./components/PanelAdministracion').then((m) => ({ default: m.PanelAdministracion }))
+);
 
 type VistaActiva =
   | 'tablero'
@@ -1011,7 +1024,16 @@ export function App() {
 
           {/* Área de Vistas */}
           <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
-            {vista === 'tablero' && (
+            <ErrorBoundary key={vista} vistaNombre={vistaActualMeta.titulo}>
+              <Suspense
+                fallback={
+                  <RadarSkeleton
+                    variant="kpi-grid"
+                    label={`Cargando módulo ${vistaActualMeta.titulo}...`}
+                  />
+                }
+              >
+                {vista === 'tablero' && (
               <TableroEjecutivo
                 contexto={contextoActivo}
                 evaluacion={evaluacionActiva}
@@ -1086,12 +1108,14 @@ export function App() {
                 onNotificar={notificar}
               />
             )}
-            {vista === 'administracion' && autenticado && rolSesion === 'SOSTENEDOR' && (
-              <PanelAdministracion
-                establecimientosDisponibles={establecimientosAcceso}
-                onNotificar={notificar}
-              />
-            )}
+                {vista === 'administracion' && autenticado && rolSesion === 'SOSTENEDOR' && (
+                  <PanelAdministracion
+                    establecimientosDisponibles={establecimientosAcceso}
+                    onNotificar={notificar}
+                  />
+                )}
+              </Suspense>
+            </ErrorBoundary>
           </main>
         </div>
       </div>
