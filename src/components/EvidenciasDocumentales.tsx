@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { RadarEmptyState, RadarSkeleton } from './ui/EstadosVisuales';
+import { IlustracionCarpetaEscudo } from './ui/IlustracionesEducativas';
 
 export interface EvidenciaDocumentalItem {
   id: string;
@@ -244,7 +245,7 @@ export function EvidenciasDocumentales({
             <RadarSkeleton variant="table" rows={2} label="Cargando respaldos documentales..." />
           ) : evidencias.length === 0 ? (
             <RadarEmptyState
-              icono={<Paperclip className="h-4 w-4" />}
+              icono={<IlustracionCarpetaEscudo className="h-14 w-14" />}
               titulo="Sin respaldos adjuntos"
               descripcion="Adjunta actas, resoluciones o medios de verificación en PDF, PNG o JPG (máximo 10 MB) para respaldar este ítem ante fiscalización SIE."
             />

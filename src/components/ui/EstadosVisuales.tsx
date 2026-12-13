@@ -128,9 +128,13 @@ export function RadarEmptyState({
   accion,
 }: RadarEmptyStateProps) {
   return (
-    <div className="radar-surface-2 flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] px-6 py-10 text-center">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]">
-        {icono ?? <Inbox className="h-5 w-5" />}
+    <div className="radar-surface-2 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] px-6 py-9 text-center">
+      <div className="flex min-h-11 min-w-11 items-center justify-center rounded-2xl text-[var(--text-secondary)]">
+        {icono ?? (
+          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <Inbox className="h-5 w-5" />
+          </div>
+        )}
       </div>
       <h4 className="mt-3 text-sm font-semibold text-[var(--text-primary)]">{titulo}</h4>
       <p className="mt-1 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">

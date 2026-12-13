@@ -638,10 +638,10 @@ export function App() {
               {!sidebarColapsado && (
                 <div className="min-w-0">
                   <div className="truncate text-sm font-bold tracking-tight text-[var(--text-primary)]">
-                    Radar GuaridaEduca
+                    Radar Inclusivo
                   </div>
-                  <div className="truncate text-[11px] text-[var(--text-secondary)]">
-                    Gestión PME · SIE · Red B2G
+                  <div className="truncate text-[10.5px] text-[var(--text-secondary)]">
+                    por GuaridaEduca · SIE y PME
                   </div>
                 </div>
               )}
@@ -808,7 +808,7 @@ export function App() {
                     <Radar className="h-4 w-4" />
                   </div>
                   <span className="text-sm font-bold text-[var(--text-primary)]">
-                    Radar GuaridaEduca
+                    Radar Inclusivo
                   </span>
                 </div>
                 <button
@@ -1023,7 +1023,7 @@ export function App() {
           </header>
 
           {/* Área de Vistas */}
-          <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 lg:px-8">
             <ErrorBoundary key={vista} vistaNombre={vistaActualMeta.titulo}>
               <Suspense
                 fallback={
@@ -1034,13 +1034,14 @@ export function App() {
                 }
               >
                 {vista === 'tablero' && (
-              <TableroEjecutivo
-                contexto={contextoActivo}
-                evaluacion={evaluacionActiva}
-                onExportarPdf={() => dispararImpresion('informe_ejecutivo')}
-                onAbrirNorma={abrirFichaNorma}
-              />
-            )}
+                  <TableroEjecutivo
+                    contexto={contextoActivo}
+                    evaluacion={evaluacionActiva}
+                    onExportarPdf={() => dispararImpresion('informe_ejecutivo')}
+                    onAbrirNorma={abrirFichaNorma}
+                    onNavegarVista={(destino) => setVista(destino)}
+                  />
+                )}
             {vista === 'sostenedor' && (
               <ConsolaSostenedor
                 resumen={resumenSostenedor}

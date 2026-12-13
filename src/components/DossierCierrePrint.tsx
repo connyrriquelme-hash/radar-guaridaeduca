@@ -28,7 +28,7 @@ export function DossierCierrePrint({
     <div className="hidden print:block bg-white text-black p-6 text-xs leading-relaxed">
       <div className="border-b-2 border-zinc-900 pb-4">
         <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">
-          Radar GuaridaEduca · Dossier de Cierre Anual PME y Borrador de Cuenta Pública
+          Radar Inclusivo (por GuaridaEduca) · Dossier de Cierre Anual PME y Borrador de Cuenta Pública
         </p>
         <h1 className="mt-1 text-xl font-bold text-zinc-900">{contexto.perfil.nombre}</h1>
         <p className="mt-0.5 text-xs text-zinc-700">

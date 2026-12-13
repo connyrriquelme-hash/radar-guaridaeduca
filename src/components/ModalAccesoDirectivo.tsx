@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import type { RolSesion } from '../shared/contracts/radar-v2-contracts';
+import { IlustracionAccesoDirectivo } from './ui/IlustracionesEducativas';
 
 export interface OpcionEstablecimientoAcceso {
   id: string;
@@ -152,12 +153,17 @@ export function ModalAccesoDirectivo({
   return (
     <div className="radar-animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs print:hidden">
       <div className="radar-card-elevated radar-animate-modal w-full max-w-md rounded-xl border p-6 transition-colors duration-200">
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-[var(--accent)]" />
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              Acceso Directivo Institucional
-            </h3>
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3.5">
+          <div className="flex items-center gap-3">
+            <IlustracionAccesoDirectivo className="h-10 w-10 shrink-0" />
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Acceso Directivo Institucional
+              </h3>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Radar Inclusivo · por GuaridaEduca
+              </p>
+            </div>
           </div>
           <button
             type="button"

@@ -38,7 +38,7 @@ export function InformeEjecutivoPrint({
         <div className="flex items-start justify-between">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">
-              Radar GuaridaEduca · Informe Ejecutivo de Cumplimiento SIE y Concreción PME
+              Radar Inclusivo (por GuaridaEduca) · Informe Ejecutivo de Cumplimiento SIE y Concreción PME
             </p>
             <h1 className="mt-1 text-xl font-bold text-zinc-900">{contexto.perfil.nombre}</h1>
             <p className="mt-0.5 text-xs text-zinc-700">

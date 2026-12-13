@@ -2,8 +2,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* =============================================================================
- * FASE D1: SISTEMA DE DISEÑO, TOKENS SEMÁNTICOS Y TIPOGRAFÍA INSTITUCIONAL B2G
- * Modo Claro Ejecutivo (:root) y Modo Oscuro (.dark) — Contraste WCAG AA
+ * FASE D5: RADAR INCLUSIVO (por GuaridaEduca) — PALETA EDUCATIVA MODERNA
+ * Modo Claro Papel Cálido (:root) y Modo Oscuro Pizarra Profunda (.dark) — WCAG AA
  * ============================================================================= */
 
 :root {
@@ -11,37 +11,47 @@
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 
-  /* Superficies */
-  --bg-canvas: #F6F7FB;
+  /* Superficies cálidas tipo papel */
+  --bg-canvas: #F6F8F7;
   --bg-surface: #FFFFFF;
   --bg-elevated: #FFFFFF;
-  --bg-subtle: #F1F5F9;
+  --bg-subtle: #EDF2F0;
   --bg-surface-2: var(--bg-subtle);
-  --bg-hover: #E2E8F0;
+  --bg-hover: #E3EBE8;
 
-  /* Bordes */
-  --border-subtle: #E2E8F0;
-  --border-strong: #CBD5E1;
+  /* Bordes sutiles */
+  --border-subtle: #DCE4E0;
+  --border-strong: #C2CEC8;
 
   /* Textos (WCAG AA) */
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
+  --text-primary: #102033;
+  --text-secondary: #43576B;
+  --text-muted: #5B6E82;
 
-  /* Acento institucional B2G (Violeta / Índigo profundo GuaridaEduca) */
-  --accent-primary: #6D28D9;
-  --accent-primary-hover: #5B21B6;
-  --accent-soft: rgba(109, 40, 217, 0.10);
-  --accent-border: rgba(109, 40, 217, 0.30);
-  --accent-text: #5B21B6;
+  /* Primario Académico: Azul Índigo Educativo */
+  --accent-primary: #1E3A5F;
+  --accent-primary-hover: #162C49;
+  --accent-soft: rgba(30, 58, 95, 0.09);
+  --accent-border: rgba(30, 58, 95, 0.24);
+  --accent-text: #1E3A5F;
   --accent-on: #FFFFFF;
   --accent: var(--accent-primary);
   --accent-hover: var(--accent-primary-hover);
 
-  /* Semáforo normativo estandarizado */
-  --status-ok: #047857;
-  --status-ok-bg: #ECFDF5;
-  --status-ok-border: #A7F3D0;
+  /* Acento Inclusión / Pedagogía: Verde Azulado / Petróleo Vivo */
+  --accent-teal: #0F766E;
+  --accent-teal-soft: rgba(15, 118, 110, 0.10);
+  --accent-teal-border: rgba(15, 118, 110, 0.28);
+
+  /* Acento Cálido Editorial: Ámbar / Terracota Suave */
+  --accent-warm: #D97706;
+  --accent-warm-soft: rgba(217, 119, 6, 0.11);
+  --accent-warm-border: rgba(217, 119, 6, 0.30);
+
+  /* Semáforo normativo estandarizado (doble codificación) */
+  --status-ok: #0F766E;
+  --status-ok-bg: #ECFDF8;
+  --status-ok-border: #99F6E4;
 
   --status-warn: #B45309;
   --status-warn-bg: #FFFBEB;
@@ -51,46 +61,56 @@
   --status-critical-bg: #FEF2F2;
   --status-critical-border: #FECACA;
 
-  /* Elevación y encabezado */
-  --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --card-shadow-elevated: 0 8px 24px -6px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.05);
-  --header-bg: rgba(246, 247, 251, 0.92);
+  /* Elevación multicapa y encabezado */
+  --card-shadow: 0 1px 2px rgba(16, 32, 51, 0.05), 0 4px 12px -2px rgba(16, 32, 51, 0.04);
+  --card-shadow-elevated: 0 10px 26px -6px rgba(16, 32, 51, 0.12), 0 3px 8px rgba(16, 32, 51, 0.05);
+  --header-bg: rgba(246, 248, 247, 0.88);
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Superficies */
-  --bg-canvas: #0A0A0E;
-  --bg-surface: #14151D;
-  --bg-elevated: #1B1D28;
-  --bg-subtle: #1C1E29;
+  /* Superficies pizarra profunda */
+  --bg-canvas: #0D1526;
+  --bg-surface: #152238;
+  --bg-elevated: #1B2C47;
+  --bg-subtle: #1A2942;
   --bg-surface-2: var(--bg-subtle);
-  --bg-hover: #242736;
+  --bg-hover: #223554;
 
   /* Bordes */
-  --border-subtle: #262836;
-  --border-strong: #35384B;
+  --border-subtle: #243754;
+  --border-strong: #334B70;
 
   /* Textos (WCAG AA) */
   --text-primary: #F1F5F9;
-  --text-secondary: #94A3B8;
-  --text-muted: #94A3B8;
+  --text-secondary: #A6B8CE;
+  --text-muted: #8FA4BE;
 
-  /* Acento institucional B2G */
-  --accent-primary: #B57EDC;
-  --accent-primary-hover: #C695E9;
-  --accent-soft: rgba(181, 126, 220, 0.16);
-  --accent-border: rgba(181, 126, 220, 0.38);
-  --accent-text: #D8B4FE;
-  --accent-on: #0A0A0E;
+  /* Primario Académico: Azul Índigo Claro */
+  --accent-primary: #60A5FA;
+  --accent-primary-hover: #93C5FD;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+  --accent-border: rgba(96, 165, 250, 0.34);
+  --accent-text: #93C5FD;
+  --accent-on: #0D1526;
   --accent: var(--accent-primary);
   --accent-hover: var(--accent-primary-hover);
 
+  /* Acento Inclusión / Pedagogía: Petróleo Vivo */
+  --accent-teal: #2DD4BF;
+  --accent-teal-soft: rgba(45, 212, 191, 0.14);
+  --accent-teal-border: rgba(45, 212, 191, 0.34);
+
+  /* Acento Cálido Editorial: Ámbar */
+  --accent-warm: #F59E0B;
+  --accent-warm-soft: rgba(245, 158, 11, 0.15);
+  --accent-warm-border: rgba(245, 158, 11, 0.35);
+
   /* Semáforo normativo estandarizado */
-  --status-ok: #34D399;
-  --status-ok-bg: rgba(16, 185, 129, 0.15);
-  --status-ok-border: rgba(16, 185, 129, 0.38);
+  --status-ok: #2DD4BF;
+  --status-ok-bg: rgba(45, 212, 191, 0.14);
+  --status-ok-border: rgba(45, 212, 191, 0.34);
 
   --status-warn: #FBBF24;
   --status-warn-bg: rgba(245, 158, 11, 0.15);
@@ -101,9 +121,9 @@
   --status-critical-border: rgba(239, 68, 68, 0.38);
 
   /* Elevación y encabezado */
-  --card-shadow: none;
-  --card-shadow-elevated: 0 12px 30px -8px rgba(0, 0, 0, 0.55);
-  --header-bg: rgba(10, 10, 14, 0.90);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --card-shadow-elevated: 0 14px 32px -8px rgba(0, 0, 0, 0.55);
+  --header-bg: rgba(13, 21, 38, 0.88);
 }
 
 @layer base {
@@ -144,19 +164,19 @@
 }
 
 /* =============================================================================
- * ESCALA TIPOGRÁFICA Y CLASES BASE REUTILIZABLES
+ * ESCALA TIPOGRÁFICA Y CLASES BASE REUTILIZABLES (LAYOUT BENTO)
  * ============================================================================= */
 
 .radar-h1 {
-  font-size: 1.25rem;
-  line-height: 1.3;
+  font-size: 1.3rem;
+  line-height: 1.28;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
 .radar-h2 {
-  font-size: 1rem;
+  font-size: 1.02rem;
   line-height: 1.35;
   font-weight: 600;
   letter-spacing: -0.015em;
@@ -180,14 +200,25 @@
 .radar-card {
   background-color: var(--bg-surface);
   border-color: var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   box-shadow: var(--card-shadow);
+}
+
+.radar-card-actionable {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease,
+    box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.radar-card-actionable:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-border);
+  box-shadow: var(--card-shadow-elevated);
 }
 
 .radar-card-elevated {
   background-color: var(--bg-elevated);
   border-color: var(--border-strong);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   box-shadow: var(--card-shadow-elevated);
 }
 
@@ -199,7 +230,7 @@
 .radar-input {
   background-color: var(--bg-canvas);
   border: 1px solid var(--border-strong);
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
   color: var(--text-primary);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
@@ -226,6 +257,12 @@
   color: var(--accent-text);
 }
 
+.radar-badge-teal {
+  background-color: var(--accent-teal-soft);
+  border-color: var(--accent-teal-border);
+  color: var(--accent-teal);
+}
+
 .radar-badge-ok {
   background-color: var(--status-ok-bg);
   border-color: var(--status-ok-border);
@@ -245,7 +282,7 @@
 }
 
 /* =============================================================================
- * FASE D4: TABLAS ADAPTABLES Y MICROINTERACCIONES
+ * TABLAS ADAPTABLES Y MICROINTERACCIONES
  * ============================================================================= */
 
 .radar-table-wrap {
@@ -253,7 +290,7 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
 }
 
 .radar-table-wrap thead tr {
@@ -274,6 +311,17 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes radar-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -310,6 +358,11 @@
   animation: radar-fade-in 160ms ease-out both;
 }
 
+.radar-stagger {
+  animation: radar-stagger-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--stagger-delay, 0ms);
+}
+
 .radar-animate-modal {
   animation: radar-modal-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -324,10 +377,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .radar-animate-backdrop,
+  .radar-stagger,
   .radar-animate-modal,
   .radar-animate-drawer-right,
   .radar-animate-drawer-left {
     animation: none !important;
+  }
+
+  .radar-card-actionable:hover {
+    transform: none !important;
   }
 
   *,
@@ -372,6 +430,12 @@
 
   thead {
     display: table-header-group;
+  }
+
+  .radar-stagger {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 
   html,

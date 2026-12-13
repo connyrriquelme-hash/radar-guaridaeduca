@@ -83,7 +83,13 @@ export function PmeYRelojes({
   const [modalAccion, setModalAccion] = useState(false);
   const [modalProto, setModalProto] = useState(false);
   const [accionEvidenciaActiva, setAccionEvidenciaActiva] = useState<AccionPmeSnapshot | null>(null);
+  const [dimensionFiltro, setDimensionFiltro] = useState<'TODAS' | DimensionPme>('TODAS');
   const [guardando, setGuardando] = useState(false);
+
+  const accionesFiltradas =
+    dimensionFiltro === 'TODAS'
+      ? contexto.acciones_pme
+      : contexto.acciones_pme.filter((a) => a.dimension === dimensionFiltro);
   const [errorForm, setErrorForm] = useState<string | null>(null);
 
   // Estado formulario Acción PME
@@ -279,6 +285,58 @@ export function PmeYRelojes({
           </div>
         </div>
 
+        {/* Chips interactivos de filtro rápido por dimensión PME */}
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 print:hidden">
+          {(
+            [
+              ['TODAS', 'Todas las dimensiones', contexto.acciones_pme.length],
+              [
+                'GESTION_PEDAGOGICA',
+                'Pedagógica',
+                contexto.acciones_pme.filter((a) => a.dimension === 'GESTION_PEDAGOGICA').length,
+              ],
+              [
+                'LIDERAZGO',
+                'Liderazgo',
+                contexto.acciones_pme.filter((a) => a.dimension === 'LIDERAZGO').length,
+              ],
+              [
+                'CONVIVENCIA_ESCOLAR',
+                'Convivencia',
+                contexto.acciones_pme.filter((a) => a.dimension === 'CONVIVENCIA_ESCOLAR').length,
+              ],
+              [
+                'GESTION_RECURSOS',
+                'Recursos',
+                contexto.acciones_pme.filter((a) => a.dimension === 'GESTION_RECURSOS').length,
+              ],
+            ] as const
+          ).map(([dim, label, count]) => {
+            const active = dimensionFiltro === dim;
+            return (
+              <button
+                key={dim}
+                type="button"
+                onClick={() => setDimensionFiltro(dim)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition ${
+                  active
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-on)]'
+                    : 'border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>{label}</span>
+                <span
+                  className={`rounded-full px-1.5 font-mono text-[10px] tabular-nums ${
+                    active ? 'bg-white/20 text-current' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <div className="radar-table-wrap">
           <table className="w-full min-w-[900px] border-collapse text-left text-xs">
             <thead>
@@ -292,14 +350,14 @@ export function PmeYRelojes({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
-              {contexto.acciones_pme.length === 0 ? (
+              {accionesFiltradas.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-6 text-center text-[var(--text-secondary)]">
-                    Sin acciones PME registradas todavía. Haz clic en "+ Nueva Acción PME" para crear la primera.
+                    Sin acciones PME para el filtro seleccionado.
                   </td>
                 </tr>
               ) : (
-                contexto.acciones_pme.map((accion) => {
+                accionesFiltradas.map((accion) => {
                   const nivel = calcularNivelImplementacionMineduc(accion.avance_pedagogico_pct);
                   const nivelInfo = NIVEL_MINEDUC_LABELS[nivel];
                   const evInfo = EVIDENCIA_BADGE[accion.evidencia_nivel_maximo];
@@ -550,16 +608,36 @@ export function PmeYRelojes({
                     </div>
 
                     <div className="rounded-lg border radar-card border-[var(--border-subtle)] p-2.5">
-                      <div className="text-[var(--text-secondary)]">Plazo Investigación (Máx. 2m)</div>
-                      <div
-                        className={`mt-0.5 font-mono font-semibold ${
-                          invExcedida ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {proto.dias_transcurridos_investigacion} / 60 días{' '}
-                        <span className="font-sans text-[10px] font-normal text-[var(--text-secondary)]">
-                          ({invExcedida ? `excedido +${Math.abs(diasRestantesInv)}d` : `quedan ${diasRestantesInv}d`})
+                      <div className="flex items-center justify-between gap-1 text-[var(--text-secondary)]">
+                        <span>Plazo Investigación (Máx. 60d)</span>
+                        <span
+                          className="font-mono text-[10px] font-bold tabular-nums"
+                          style={{
+                            color: invExcedida
+                              ? 'var(--status-critical)'
+                              : diasRestantesInv <= 15
+                                ? 'var(--status-warn)'
+                                : 'var(--status-ok)',
+                          }}
+                        >
+                          {invExcedida ? `+${Math.abs(diasRestantesInv)}d vencido` : `${diasRestantesInv}d restantes`}
                         </span>
+                      </div>
+                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${Math.min(100, Math.round((proto.dias_transcurridos_investigacion / 60) * 100))}%`,
+                            backgroundColor: invExcedida
+                              ? 'var(--status-critical)'
+                              : diasRestantesInv <= 15
+                                ? 'var(--status-warn)'
+                                : 'var(--status-ok)',
+                          }}
+                        />
+                      </div>
+                      <div className="mt-1 font-mono text-[10px] tabular-nums text-[var(--text-secondary)]">
+                        {proto.dias_transcurridos_investigacion} de 60 días transcurridos
                       </div>
                     </div>
 
