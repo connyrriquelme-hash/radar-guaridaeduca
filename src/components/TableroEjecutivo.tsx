@@ -1,24 +1,39 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
   BookOpen,
+  Building2,
   CheckCircle2,
   Coins,
   Filter,
+  FlaskConical,
   Gauge,
+  GraduationCap,
   Printer,
+  RotateCcw,
   ShieldAlert,
   TrendingUp,
+  UserCheck,
 } from 'lucide-react';
 import type {
   CargoResponsable,
   ContextoEvaluacionInstitucional,
   ResultadoEvaluacionInstitucional,
 } from '../shared/contracts/radar-v2-contracts';
+import { CATALOGO_NORMATIVO_CL_2026 } from '../shared/data/demo-establecimientos';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
+import {
+  aplicarPresetWhatIf,
+  crearSimulacionVacia,
+  extraerBrechasSimulables,
+  proyectarEscenarioWhatIf,
+  type EstadoSimulacionWhatIf,
+  type PresetSimulacionWhatIf,
+} from '../utils/simulador-what-if';
 import { CARGO_LABELS, formatClp } from './formatters';
 import { RadarChartSVG, type RadarEjeDatum } from './RadarChartSVG';
+import { SimuladorWhatIf } from './SimuladorWhatIf';
 import {
   DistribucionNivelesN0N3,
   GaugeCumplimientoSIE,
@@ -27,6 +42,43 @@ import {
 } from './ui/IlustracionesEducativas';
 
 type DestinoTablero = 'pme_relojes' | 'perfilador' | 'auditoria_ia' | 'cierre_anual';
+type LenteRol = 'SOSTENEDOR' | 'DIRECTOR' | 'UTP_PIE';
+
+const LENTE_STORAGE_KEY = 'radar_lente_rol';
+
+const LENTES_CONFIG: Array<{
+  id: LenteRol;
+  label: string;
+  resumen: string;
+  ordenKpis: Array<'exposicion' | 'cumplimiento' | 'concrecion' | 'finanzas'>;
+  cargoSugerido: 'TODOS' | CargoResponsable;
+  icon: typeof Building2;
+}> = [
+  {
+    id: 'SOSTENEDOR',
+    label: 'Sostenedor',
+    resumen: 'Enfoque financiero y de fiscalización: exposición UTM, cumplimiento SIE y ejecución presupuestaria.',
+    ordenKpis: ['exposicion', 'cumplimiento', 'finanzas', 'concrecion'],
+    cargoSugerido: 'TODOS',
+    icon: Building2,
+  },
+  {
+    id: 'DIRECTOR',
+    label: 'Director',
+    resumen: 'Enfoque directivo: brechas legales críticas, plazos de protocolos activos y acciones urgentes.',
+    ordenKpis: ['cumplimiento', 'exposicion', 'concrecion', 'finanzas'],
+    cargoSugerido: 'DIRECCION',
+    icon: UserCheck,
+  },
+  {
+    id: 'UTP_PIE',
+    label: 'UTP / PIE',
+    resumen: 'Enfoque técnico-pedagógico: coherencia N0–N3, acciones PME y calidad de medios de verificación.',
+    ordenKpis: ['concrecion', 'cumplimiento', 'finanzas', 'exposicion'],
+    cargoSugerido: 'UTP',
+    icon: GraduationCap,
+  },
+];
 
 interface TableroEjecutivoProps {
   contexto: ContextoEvaluacionInstitucional;
@@ -53,264 +105,524 @@ export function TableroEjecutivo({
   onAbrirNorma,
   onNavegarVista,
 }: TableroEjecutivoProps) {
-  const [cargoFiltro, setCargoFiltro] = useState<'TODOS' | CargoResponsable>('TODOS');
-
-  // Cifras animadas con tabular-nums (respetan prefers-reduced-motion)
-  const concrecionAnim = useAnimatedNumber(evaluacion.indice_concrecion_real_pct);
-  const utmMaxAnim = useAnimatedNumber(evaluacion.exposicion_sie_utm_max);
-  const cumplimientoAnim = useAnimatedNumber(evaluacion.cumplimiento_normativo_pct);
-  const ejecucionFinAnim = useAnimatedNumber(evaluacion.ejecucion_financiera_global_pct);
-
-  const conteosEvidencia = useMemo(() => {
-    const c: Record<0 | 1 | 2 | 3, number> = { 0: 0, 1: 0, 2: 0, 3: 0 };
-    for (const acc of contexto.acciones_pme) {
-      c[acc.evidencia_nivel_maximo] += 1;
+  const [lenteRol, setLenteRol] = useState<LenteRol>(() => {
+    try {
+      const saved = localStorage.getItem(LENTE_STORAGE_KEY);
+      if (saved === 'SOSTENEDOR' || saved === 'DIRECTOR' || saved === 'UTP_PIE') {
+        return saved;
+      }
+    } catch {
+      // ignorar si localStorage no está disponible
     }
-    return c;
-  }, [contexto.acciones_pme]);
+    return 'SOSTENEDOR';
+  });
+  const [cargoFiltro, setCargoFiltro] = useState<'TODOS' | CargoResponsable>('TODOS');
+  const [simuladorAbierto, setSimuladorAbierto] = useState(false);
+  const [simulacion, setSimulacion] = useState<EstadoSimulacionWhatIf>(() =>
+    crearSimulacionVacia()
+  );
 
-  const alertaMasUrgente = evaluacion.alertas[0] ?? null;
+  // Reiniciar simulación al cambiar de establecimiento o mes
+  useEffect(() => {
+    setSimulacion(crearSimulacionVacia());
+  }, [contexto.perfil.id, contexto.mes_escolar]);
+
+  const seleccionarLente = (nuevoLente: LenteRol) => {
+    setLenteRol(nuevoLente);
+    const conf = LENTES_CONFIG.find((l) => l.id === nuevoLente);
+    if (conf) {
+      // Solo prefiltrar cargo si existen alertas para ese cargo; sino mantener TODOS
+      const tieneAlertasCargo =
+        conf.cargoSugerido === 'TODOS' ||
+        evaluacion.alertas.some((a) => a.cargo_responsable === conf.cargoSugerido);
+      setCargoFiltro(tieneAlertasCargo ? conf.cargoSugerido : 'TODOS');
+    }
+    try {
+      localStorage.setItem(LENTE_STORAGE_KEY, nuevoLente);
+    } catch {
+      // ignorar
+    }
+  };
+
+  const manejarTecladoLente = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const nextIdx =
+      e.key === 'ArrowRight'
+        ? (idx + 1) % LENTES_CONFIG.length
+        : (idx - 1 + LENTES_CONFIG.length) % LENTES_CONFIG.length;
+    seleccionarLente(LENTES_CONFIG[nextIdx].id);
+  };
+
+  const brechasSimulables = useMemo(
+    () => extraerBrechasSimulables(contexto, evaluacion, CATALOGO_NORMATIVO_CL_2026),
+    [contexto, evaluacion]
+  );
+
+  const proyeccion = useMemo(
+    () => proyectarEscenarioWhatIf(contexto, evaluacion, CATALOGO_NORMATIVO_CL_2026, simulacion),
+    [contexto, evaluacion, simulacion]
+  );
+
+  const evalActiva = proyeccion.hayCambiosActivos ? proyeccion.evaluacionProyectada : evaluacion;
+  const lenteActivo = LENTES_CONFIG.find((l) => l.id === lenteRol) ?? LENTES_CONFIG[0];
+
+  // Cifras animadas con tabular-nums (reaccionan en vivo al Simulador What-If)
+  const concrecionAnim = useAnimatedNumber(evalActiva.indice_concrecion_real_pct);
+  const utmMaxAnim = useAnimatedNumber(evalActiva.exposicion_sie_utm_max);
+  const cumplimientoAnim = useAnimatedNumber(evalActiva.cumplimiento_normativo_pct);
+  const ejecucionFinAnim = useAnimatedNumber(evalActiva.ejecucion_financiera_global_pct);
+
+  const conteosEvidencia = proyeccion.distribucionNivelesSimulada;
+  const alertaMasUrgente = evalActiva.alertas[0] ?? null;
 
   const conteosPorCargo = useMemo(() => {
-    const map: Record<string, number> = { TODOS: evaluacion.alertas.length };
-    for (const a of evaluacion.alertas) {
+    const map: Record<string, number> = { TODOS: evalActiva.alertas.length };
+    for (const a of evalActiva.alertas) {
       map[a.cargo_responsable] = (map[a.cargo_responsable] ?? 0) + 1;
     }
     return map;
-  }, [evaluacion.alertas]);
+  }, [evalActiva.alertas]);
 
   const alertasFiltradas =
     cargoFiltro === 'TODOS'
-      ? evaluacion.alertas
-      : evaluacion.alertas.filter((a) => a.cargo_responsable === cargoFiltro);
+      ? evalActiva.alertas
+      : evalActiva.alertas.filter((a) => a.cargo_responsable === cargoFiltro);
 
   const semaforoStyles = {
     VERDE: 'radar-badge-ok',
     AMBAR: 'radar-badge-warn',
     ROJO: 'radar-badge-critical',
-  }[evaluacion.semaforo_global];
+  }[evalActiva.semaforo_global];
 
   const semaforoTexto = {
     VERDE: 'Salud Normativa Óptima',
     AMBAR: 'Atención Preventiva Requerida',
     ROJO: 'Riesgo Crítico de Fiscalización SIE',
-  }[evaluacion.semaforo_global];
+  }[evalActiva.semaforo_global];
 
   const scrollAAlertas = () => {
     const el = document.getElementById('alertas-normativas-tablero');
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Banner Contextual Editorial + Identidad del Establecimiento */}
-      <div className="radar-card radar-stagger flex flex-col gap-4 rounded-2xl border p-5 sm:p-6 transition-colors duration-200 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-4">
-          <div className="hidden shrink-0 sm:block">
-            <IlustracionComunidadEscolar className="h-20 w-28" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="radar-badge radar-badge-accent rounded-md px-2 py-0.5 font-mono text-xs"
-                title="Rol Base de Datos MINEDUC"
-              >
-                RBD {contexto.perfil.rbd}-{contexto.perfil.dv_rbd}
-              </span>
-              <span className="text-xs text-[var(--text-secondary)]">
-                {contexto.perfil.comuna}, {contexto.perfil.region}
-              </span>
-              <span className="text-xs text-[var(--text-muted)]">•</span>
-              <span className="text-xs text-[var(--text-secondary)]">
-                Matrícula:{' '}
-                <strong className="tabular-nums text-[var(--text-primary)]">
-                  {contexto.perfil.matricula_actual}
-                </strong>
-              </span>
-              {contexto.perfil.ive_sinae_pct !== null && (
-                <>
-                  <span className="text-xs text-[var(--text-muted)]">•</span>
-                  <span className="text-xs text-[var(--text-secondary)]">
-                    IVE-SINAE:{' '}
-                    <strong className="tabular-nums text-[var(--text-primary)]">
-                      {contexto.perfil.ive_sinae_pct}%
-                    </strong>
-                  </span>
-                </>
-              )}
-            </div>
-            <h1 className="radar-h1 mt-1.5">{contexto.perfil.nombre}</h1>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Sostenedor: {contexto.perfil.nombre_sostenedor} (RUT {contexto.perfil.rut_sostenedor})
-            </p>
-            {alertaMasUrgente && (
-              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-                <span className="radar-badge radar-badge-warn px-2 py-0.5 text-[10px]">
-                  <AlertTriangle className="h-3 w-3" />
-                  Prioridad inmediata
-                </span>
-                <span className="text-[var(--text-secondary)]">{alertaMasUrgente.titulo}</span>
-                {alertaMasUrgente.norma_codigo && onAbrirNorma && (
-                  <button
-                    type="button"
-                    onClick={() => onAbrirNorma(alertaMasUrgente.norma_codigo!)}
-                    className="inline-flex items-center gap-1 font-semibold text-[var(--accent-text)] underline-offset-2 hover:underline print:hidden"
-                  >
-                    Revisar ficha →
-                  </button>
-                )}
-              </div>
-            )}
+  const toggleNormaSimulada = (codigoNorma: string) => {
+    setSimulacion((prev) => ({
+      ...prev,
+      normasResueltas: {
+        ...prev.normasResueltas,
+        [codigoNorma]: !prev.normasResueltas[codigoNorma],
+      },
+    }));
+  };
+
+  const cambiarNivelAccionSimulado = (accionId: string, nivel: 0 | 1 | 2 | 3) => {
+    setSimulacion((prev) => ({
+      ...prev,
+      nivelesAccionSimulados: {
+        ...prev.nivelesAccionSimulados,
+        [accionId]: nivel,
+      },
+    }));
+  };
+
+  const manejarPreset = (preset: PresetSimulacionWhatIf) => {
+    setSimulacion((prev) =>
+      aplicarPresetWhatIf(preset, contexto, evaluacion, CATALOGO_NORMATIVO_CL_2026, prev)
+    );
+  };
+
+  const kpiCardsMap = {
+    concrecion: (
+      <button
+        key="concrecion"
+        type="button"
+        onClick={() => onNavegarVista?.('pme_relojes')}
+        style={{
+          ['--stagger-delay' as string]: '40ms',
+          borderColor: lenteRol === 'UTP_PIE' ? 'var(--accent-teal-border)' : undefined,
+        }}
+        className="radar-card radar-card-actionable radar-stagger group flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left"
+      >
+        <div className="flex w-full items-center justify-between gap-2">
+          <span
+            className="radar-meta-label"
+            title="Plan de Mejoramiento Educativo ponderado por evidencia"
+          >
+            Concreción Real PME
+          </span>
+          <Gauge className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" />
+        </div>
+        <div className="mt-3 flex items-baseline gap-2">
+          <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
+            {concrecionAnim}%
+          </span>
+          <span className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
+            vs {evalActiva.avance_pedagogico_bruto_pct}% decl.
+          </span>
+          {proyeccion.deltaConcrecion > 0 && (
+            <span className="radar-badge radar-badge-teal px-1.5 py-0.2 font-mono text-[10px]">
+              +{proyeccion.deltaConcrecion}%
+            </span>
+          )}
+        </div>
+        <div className="mt-3 flex w-full items-center justify-between text-xs text-[var(--text-secondary)]">
+          <span>Ponderado N0–N3</span>
+          <span className="inline-flex items-center gap-0.5 font-semibold text-[var(--accent-teal)] opacity-85 group-hover:opacity-100">
+            Ver PME <ArrowUpRight className="h-3.5 w-3.5" />
+          </span>
+        </div>
+      </button>
+    ),
+    exposicion: (
+      <button
+        key="exposicion"
+        type="button"
+        onClick={scrollAAlertas}
+        style={{
+          borderColor:
+            evalActiva.exposicion_sie_utm_max === 0
+              ? 'var(--status-ok-border)'
+              : 'var(--status-critical-border)',
+          ['--stagger-delay' as string]: '80ms',
+        }}
+        className="radar-card radar-card-actionable radar-stagger group flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left"
+      >
+        <div className="flex w-full items-center justify-between gap-2">
+          <span
+            className="radar-meta-label"
+            style={{
+              color:
+                evalActiva.exposicion_sie_utm_max === 0
+                  ? 'var(--status-ok)'
+                  : 'var(--status-critical)',
+            }}
+            title="Exposición máxima en Unidades Tributarias Mensuales ante la Superintendencia de Educación"
+          >
+            Exposición Máxima SIE
+          </span>
+          <Coins
+            className="h-4 w-4 shrink-0"
+            style={{
+              color:
+                evalActiva.exposicion_sie_utm_max === 0
+                  ? 'var(--status-ok)'
+                  : 'var(--status-critical)',
+            }}
+          />
+        </div>
+        <div className="mt-3 flex flex-wrap items-baseline gap-2">
+          <span
+            className="radar-kpi-value font-mono text-2xl font-bold"
+            style={{
+              color:
+                evalActiva.exposicion_sie_utm_max === 0
+                  ? 'var(--status-ok)'
+                  : 'var(--status-critical)',
+            }}
+          >
+            {utmMaxAnim.toLocaleString('es-CL')} UTM
+          </span>
+          {proyeccion.utmEvitadas > 0 && (
+            <span className="radar-badge radar-badge-ok px-1.5 py-0.2 font-mono text-[10px]">
+              -{proyeccion.utmEvitadas.toLocaleString('es-CL')}
+            </span>
+          )}
+        </div>
+        <div className="mt-2 w-full">
+          <p className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+            {formatClp(evalActiva.exposicion_sie_clp_max)} máx.
+          </p>
+          <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+            <span className="tabular-nums">
+              Mín: {evalActiva.exposicion_sie_utm_min.toLocaleString('es-CL')} UTM
+            </span>
+            <span
+              className="inline-flex items-center gap-0.5 font-semibold"
+              style={{ color: 'var(--status-critical)' }}
+            >
+              Ver alertas <ArrowUpRight className="h-3.5 w-3.5" />
+            </span>
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
-          <div className={`radar-badge px-3 py-1.5 text-xs ${semaforoStyles}`}>
-            {evaluacion.semaforo_global === 'VERDE' ? (
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-            ) : (
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+      </button>
+    ),
+    cumplimiento: (
+      <button
+        key="cumplimiento"
+        type="button"
+        onClick={() => onNavegarVista?.('perfilador')}
+        style={{
+          ['--stagger-delay' as string]: '120ms',
+          borderColor: lenteRol === 'DIRECTOR' ? 'var(--accent-border)' : undefined,
+        }}
+        className="radar-card radar-card-actionable radar-stagger group flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left"
+      >
+        <div className="flex w-full items-center justify-between gap-2">
+          <span className="radar-meta-label" title="Superintendencia de Educación — Matriz Normativa">
+            Cumplimiento SIE
+          </span>
+          <div className="flex items-center gap-1.5">
+            {proyeccion.deltaCumplimiento > 0 && (
+              <span className="radar-badge radar-badge-ok px-1.5 py-0.2 font-mono text-[10px]">
+                +{proyeccion.deltaCumplimiento}%
+              </span>
             )}
-            {semaforoTexto}
+            <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--status-ok)' }} />
+          </div>
+        </div>
+        <div className="mt-2">
+          <GaugeCumplimientoSIE
+            porcentaje={cumplimientoAnim}
+            cumplidas={evalActiva.obligaciones_cumplidas_count}
+            aplicables={evalActiva.obligaciones_aplicables_count}
+          />
+        </div>
+        <div className="mt-2 flex w-full items-center justify-end text-xs">
+          <span className="inline-flex items-center gap-0.5 font-semibold text-[var(--accent-text)] opacity-85 group-hover:opacity-100">
+            Ir a Matriz SIE <ArrowUpRight className="h-3.5 w-3.5" />
+          </span>
+        </div>
+      </button>
+    ),
+    finanzas: (
+      <button
+        key="finanzas"
+        type="button"
+        onClick={() => onNavegarVista?.('cierre_anual')}
+        style={{ ['--stagger-delay' as string]: '160ms' }}
+        className="radar-card radar-card-actionable radar-stagger group flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left"
+      >
+        <div className="flex w-full items-center justify-between gap-2">
+          <span className="radar-meta-label">Ejecución Financiera PME</span>
+          <TrendingUp className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-warm)' }} />
+        </div>
+        <div className="mt-3 flex items-baseline gap-2">
+          <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
+            {ejecucionFinAnim}%
+          </span>
+          <span className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
+            Mes {evalActiva.mes_escolar} / 12
+          </span>
+        </div>
+        <div className="mt-3 flex w-full items-center justify-between text-xs text-[var(--text-secondary)]">
+          <span className="tabular-nums">{evalActiva.alertas.length} alerta(s) activas</span>
+          <span
+            className="inline-flex items-center gap-0.5 font-semibold"
+            style={{ color: 'var(--accent-warm)' }}
+          >
+            Cierre anual <ArrowUpRight className="h-3.5 w-3.5" />
+          </span>
+        </div>
+      </button>
+    ),
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Banner discreto cuando existe un escenario simulado activo */}
+      {proyeccion.hayCambiosActivos && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs print:hidden"
+          style={{
+            backgroundColor: 'var(--accent-teal-soft)',
+            borderColor: 'var(--accent-teal-border)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <FlaskConical className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-teal)' }} />
+            <strong className="font-semibold">
+              Escenario simulado en memoria · Sin guardar en D1
+            </strong>
+            <span className="radar-badge radar-badge-ok px-2 py-0.5 font-mono text-[11px] tabular-nums">
+              {proyeccion.deltaCumplimiento >= 0
+                ? `+${proyeccion.deltaCumplimiento}%`
+                : `${proyeccion.deltaCumplimiento}%`}{' '}
+              SIE
+            </span>
+            <span className="radar-badge radar-badge-ok px-2 py-0.5 font-mono text-[11px] tabular-nums">
+              -{proyeccion.utmEvitadas.toLocaleString('es-CL')} UTM evitadas
+            </span>
+            {proyeccion.deltaConcrecion > 0 && (
+              <span className="radar-badge radar-badge-teal px-2 py-0.5 font-mono text-[11px] tabular-nums">
+                +{proyeccion.deltaConcrecion}% PME
+              </span>
+            )}
           </div>
           <button
             type="button"
-            onClick={onExportarPdf}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition duration-150 hover:border-[var(--accent-primary)] hover:text-[var(--accent-text)] active:scale-[0.99] print:hidden"
+            onClick={() => setSimulacion(crearSimulacionVacia())}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-primary)]"
           >
-            <Printer className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-            Exportar Informe (PDF)
+            <RotateCcw className="h-3 w-3" />
+            Restablecer
           </button>
+        </div>
+      )}
+
+      {/* Banner Contextual Editorial + Selector de Lente por Rol + Identidad del Establecimiento */}
+      <div className="radar-card radar-stagger flex flex-col gap-4 rounded-2xl border p-5 sm:p-6 transition-colors duration-200">
+        {/* Fila superior: Selector de Lente por Rol (print:hidden) + Botón Simulador */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-subtle)] pb-3.5 print:hidden">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="radar-meta-label">Lente de enfoque:</span>
+            <div
+              role="tablist"
+              aria-label="Lente de enfoque por rol"
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1"
+            >
+              {LENTES_CONFIG.map((lente, idx) => {
+                const Icon = lente.icon;
+                const activo = lenteRol === lente.id;
+                return (
+                  <button
+                    key={lente.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activo}
+                    tabIndex={activo ? 0 : -1}
+                    onClick={() => seleccionarLente(lente.id)}
+                    onKeyDown={(e) => manejarTecladoLente(e, idx)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      activo
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-on)] shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{lente.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setSimuladorAbierto((v) => !v)}
+            aria-expanded={simuladorAbierto}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition duration-150 active:scale-[0.99] ${
+              simuladorAbierto || proyeccion.hayCambiosActivos
+                ? 'border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-teal)] hover:text-[var(--accent-teal)]'
+            }`}
+          >
+            <FlaskConical className="h-3.5 w-3.5" />
+            {simuladorAbierto ? 'Ocultar Simulador What-If' : 'Simular escenario What-If'}
+          </button>
+        </div>
+
+        {/* Cuerpo del banner */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="hidden shrink-0 sm:block">
+              <IlustracionComunidadEscolar className="h-20 w-28" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="radar-badge radar-badge-accent rounded-md px-2 py-0.5 font-mono text-xs"
+                  title="Rol Base de Datos MINEDUC"
+                >
+                  RBD {contexto.perfil.rbd}-{contexto.perfil.dv_rbd}
+                </span>
+                <span className="text-xs text-[var(--text-secondary)]">
+                  {contexto.perfil.comuna}, {contexto.perfil.region}
+                </span>
+                <span className="text-xs text-[var(--text-muted)]">•</span>
+                <span className="text-xs text-[var(--text-secondary)]">
+                  Matrícula:{' '}
+                  <strong className="tabular-nums text-[var(--text-primary)]">
+                    {contexto.perfil.matricula_actual}
+                  </strong>
+                </span>
+                {contexto.perfil.ive_sinae_pct !== null && (
+                  <>
+                    <span className="text-xs text-[var(--text-muted)]">•</span>
+                    <span className="text-xs text-[var(--text-secondary)]">
+                      IVE-SINAE:{' '}
+                      <strong className="tabular-nums text-[var(--text-primary)]">
+                        {contexto.perfil.ive_sinae_pct}%
+                      </strong>
+                    </span>
+                  </>
+                )}
+              </div>
+              <h1 className="radar-h1 mt-1.5">{contexto.perfil.nombre}</h1>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {lenteActivo.resumen}
+              </p>
+              {alertaMasUrgente && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="radar-badge radar-badge-warn px-2 py-0.5 text-[10px]">
+                    <AlertTriangle className="h-3 w-3" />
+                    Prioridad inmediata
+                  </span>
+                  <span className="text-[var(--text-secondary)]">{alertaMasUrgente.titulo}</span>
+                  {alertaMasUrgente.norma_codigo && onAbrirNorma && (
+                    <button
+                      type="button"
+                      onClick={() => onAbrirNorma(alertaMasUrgente.norma_codigo!)}
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--accent-text)] underline-offset-2 hover:underline print:hidden"
+                    >
+                      Revisar ficha →
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
+            <div className={`radar-badge px-3 py-1.5 text-xs ${semaforoStyles}`}>
+              {evalActiva.semaforo_global === 'VERDE' ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              )}
+              {semaforoTexto}
+            </div>
+            <button
+              type="button"
+              onClick={onExportarPdf}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition duration-150 hover:border-[var(--accent-primary)] hover:text-[var(--accent-text)] active:scale-[0.99] print:hidden"
+            >
+              <Printer className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+              Exportar Informe (PDF)
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* 4 KPIs Principales Bento (Animados + Clicables) */}
+      {/* Panel interactivo Simulador What-If (print:hidden) */}
+      <SimuladorWhatIf
+        abierto={simuladorAbierto}
+        brechas={brechasSimulables}
+        accionesPme={contexto.acciones_pme}
+        simulacion={simulacion}
+        proyeccion={proyeccion}
+        onToggleNorma={toggleNormaSimulada}
+        onCambiarNivelAccion={cambiarNivelAccionSimulado}
+        onAplicarPreset={manejarPreset}
+        onRestablecer={() => setSimulacion(crearSimulacionVacia())}
+        onCerrar={() => setSimuladorAbierto(false)}
+      />
+
+      {/* 4 KPIs Principales Bento (Reordenados según el Lente por Rol + Animados + Clicables) */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => onNavegarVista?.('pme_relojes')}
-          style={{ ['--stagger-delay' as string]: '40ms' }}
-          className="radar-card radar-card-actionable radar-stagger group flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left"
-        >
-          <div className="flex w-full items-center justify-between gap-2">
-            <span className="radar-meta-label" title="Plan de Mejoramiento Educativo ponderado por evidencia">
-              Concreción Real PME
-            </span>
-            <Gauge className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" />
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
-              {concrecionAnim}%
-            </span>
-            <span className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
-              vs {evaluacion.avance_pedagogico_bruto_pct}% decl.
-            </span>
-          </div>
-          <div className="mt-3 flex w-full items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Ponderado N0–N3</span>
-            <span className="inline-flex items-center gap-0.5 font-semibold text-[var(--accent-teal)] opacity-85 group-hover:opacity-100">
-              Ver PME <ArrowUpRight className="h-3.5 w-3.5" />
-            </span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={scrollAAlertas}
-          style={{
-            borderColor: 'var(--status-critical-border)',
-            ['--stagger-delay' as string]: '80ms',
-          }}
-          className="radar-card radar-card-actionable radar-stagger group flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left"
-        >
-          <div className="flex w-full items-center justify-between gap-2">
-            <span
-              className="radar-meta-label"
-              style={{ color: 'var(--status-critical)' }}
-              title="Exposición máxima en Unidades Tributarias Mensuales ante la Superintendencia de Educación"
-            >
-              Exposición Máxima SIE
-            </span>
-            <Coins className="h-4 w-4 shrink-0" style={{ color: 'var(--status-critical)' }} />
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span
-              className="radar-kpi-value font-mono text-2xl font-bold"
-              style={{ color: 'var(--status-critical)' }}
-            >
-              {utmMaxAnim.toLocaleString('es-CL')} UTM
-            </span>
-          </div>
-          <div className="mt-2 w-full">
-            <p className="font-mono text-xs font-semibold text-[var(--text-primary)]">
-              {formatClp(evaluacion.exposicion_sie_clp_max)} máx.
-            </p>
-            <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-              <span className="tabular-nums">
-                Mín: {evaluacion.exposicion_sie_utm_min.toLocaleString('es-CL')} UTM
-              </span>
-              <span className="inline-flex items-center gap-0.5 font-semibold" style={{ color: 'var(--status-critical)' }}>
-                Ver alertas <ArrowUpRight className="h-3.5 w-3.5" />
-              </span>
-            </div>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavegarVista?.('perfilador')}
-          style={{ ['--stagger-delay' as string]: '120ms' }}
-          className="radar-card radar-card-actionable radar-stagger group flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left"
-        >
-          <div className="flex w-full items-center justify-between gap-2">
-            <span className="radar-meta-label" title="Superintendencia de Educación — Matriz Normativa">
-              Cumplimiento SIE
-            </span>
-            <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--status-ok)' }} />
-          </div>
-          <div className="mt-2">
-            <GaugeCumplimientoSIE
-              porcentaje={cumplimientoAnim}
-              cumplidas={evaluacion.obligaciones_cumplidas_count}
-              aplicables={evaluacion.obligaciones_aplicables_count}
-            />
-          </div>
-          <div className="mt-2 flex w-full items-center justify-end text-xs">
-            <span className="inline-flex items-center gap-0.5 font-semibold text-[var(--accent-text)] opacity-85 group-hover:opacity-100">
-              Ir a Matriz SIE <ArrowUpRight className="h-3.5 w-3.5" />
-            </span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavegarVista?.('cierre_anual')}
-          style={{ ['--stagger-delay' as string]: '160ms' }}
-          className="radar-card radar-card-actionable radar-stagger group flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left"
-        >
-          <div className="flex w-full items-center justify-between gap-2">
-            <span className="radar-meta-label">Ejecución Financiera PME</span>
-            <TrendingUp className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-warm)' }} />
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="radar-kpi-value text-3xl font-bold text-[var(--text-primary)]">
-              {ejecucionFinAnim}%
-            </span>
-            <span className="tabular-nums text-xs font-medium text-[var(--text-secondary)]">
-              Mes {evaluacion.mes_escolar} / 12
-            </span>
-          </div>
-          <div className="mt-3 flex w-full items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span className="tabular-nums">{evaluacion.alertas.length} alerta(s) activas</span>
-            <span className="inline-flex items-center gap-0.5 font-semibold" style={{ color: 'var(--accent-warm)' }}>
-              Cierre anual <ArrowUpRight className="h-3.5 w-3.5" />
-            </span>
-          </div>
-        </button>
+        {lenteActivo.ordenKpis.map((kpiKey) => kpiCardsMap[kpiKey])}
       </div>
 
       {/* Distribución interactiva de niveles de evidencia N0–N3 */}
-      <div className="radar-card radar-stagger rounded-2xl border p-5 sm:p-6" style={{ ['--stagger-delay' as string]: '190ms' }}>
+      <div
+        className="radar-card radar-stagger rounded-2xl border p-5 sm:p-6"
+        style={{
+          ['--stagger-delay' as string]: '190ms',
+          borderColor: lenteRol === 'UTP_PIE' ? 'var(--accent-teal-border)' : undefined,
+        }}
+      >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="radar-h2">Calidad de Evidencias PME (Niveles N0 a N3)</h2>
@@ -361,9 +673,9 @@ export function TableroEjecutivo({
               </p>
             </div>
             <RadarChartSVG
-              resumenDeclaradoPct={evaluacion.avance_pedagogico_bruto_pct}
-              resumenRealPct={evaluacion.indice_concrecion_real_pct}
-              datos={evaluacion.dimensiones_pme.map((d): RadarEjeDatum => ({
+              resumenDeclaradoPct={evalActiva.avance_pedagogico_bruto_pct}
+              resumenRealPct={evalActiva.indice_concrecion_real_pct}
+              datos={evalActiva.dimensiones_pme.map((d): RadarEjeDatum => ({
                 etiqueta: d.etiqueta,
                 etiquetaCorta:
                   d.dimension === 'GESTION_PEDAGOGICA'
@@ -380,7 +692,7 @@ export function TableroEjecutivo({
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:col-span-8">
-            {evaluacion.dimensiones_pme.map((dim) => (
+            {evalActiva.dimensiones_pme.map((dim) => (
             <div
               key={dim.dimension}
               className="radar-surface-2 rounded-lg border p-4 transition-colors duration-200"
