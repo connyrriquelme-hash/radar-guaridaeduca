@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardCheck,
+  GitBranch,
   KeyRound,
   LayoutDashboard,
   Lock,
@@ -14,6 +15,7 @@ import {
   PanelLeftOpen,
   Radar,
   Scale,
+  Search,
   Server,
   Shield,
   ShieldCheck,
@@ -41,7 +43,7 @@ import {
   DEMO_ESTABLECIMIENTOS,
 } from './shared/data/demo-establecimientos';
 import { useTheme } from './hooks/useTheme';
-import { TableroEjecutivo } from './components/TableroEjecutivo';
+import { TableroEjecutivo, type LenteRol } from './components/TableroEjecutivo';
 import type { ResultadoAuditoriaUI } from './components/AuditoriaDocumentalIA';
 import { InformeEjecutivoPrint } from './components/InformeEjecutivoPrint';
 import { DossierCierrePrint } from './components/DossierCierrePrint';
@@ -54,9 +56,14 @@ import {
   buscarNormaPorReferencia,
   DrawerNormaLegal,
 } from './components/DrawerNormaLegal';
+import { PaletaComandos } from './components/PaletaComandos';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { RadarSkeleton } from './components/ui/EstadosVisuales';
 import { MESES_ESCOLARES } from './components/formatters';
+import {
+  construirIndicePaletaComandos,
+  type ItemComandoPaleta,
+} from './utils/mapa-coherencia';
 
 const PerfiladorNormativo = lazy(() =>
   import('./components/PerfiladorNormativo').then((m) => ({ default: m.PerfiladorNormativo }))
@@ -76,11 +83,17 @@ const ConsolaSostenedor = lazy(() =>
 const PanelAdministracion = lazy(() =>
   import('./components/PanelAdministracion').then((m) => ({ default: m.PanelAdministracion }))
 );
+const MapaCoherenciaInteractivo = lazy(() =>
+  import('./components/MapaCoherenciaInteractivo').then((m) => ({
+    default: m.MapaCoherenciaInteractivo,
+  }))
+);
 
 type VistaActiva =
   | 'tablero'
   | 'sostenedor'
   | 'perfilador'
+  | 'mapa_coherencia'
   | 'pme_relojes'
   | 'auditoria_ia'
   | 'cierre_anual'
@@ -137,6 +150,10 @@ export function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [normaDrawer, setNormaDrawer] = useState<ObligacionNormativa | null>(null);
   const [busquedaMatrizInicial, setBusquedaMatrizInicial] = useState<string>('');
+  const [paletaAbierta, setPaletaAbierta] = useState(false);
+  const [accionPmeDestacadaId, setAccionPmeDestacadaId] = useState<string | null>(null);
+  const [lenteExterno, setLenteExterno] = useState<{ rol: LenteRol; seq: number } | null>(null);
+  const [abrirSimuladorSignal, setAbrirSimuladorSignal] = useState(0);
   const [sidebarColapsado, setSidebarColapsado] = useState<boolean>(() => {
     try {
       return localStorage.getItem('radar_sidebar_collapsed') === 'true';
@@ -570,6 +587,12 @@ export function App() {
                 ? 'Gemini'
                 : 'IA',
         },
+        {
+          id: 'mapa_coherencia',
+          label: 'Mapa de Coherencia',
+          icon: GitBranch,
+          badge: 'Trazabilidad',
+        },
         { id: 'pme_relojes', label: 'Concreción PME y Relojes', icon: ClipboardCheck },
         { id: 'cierre_anual', label: 'Cierre Anual y Recursos', icon: BarChart3, badge: 'Fase 3' },
       ],
@@ -615,6 +638,168 @@ export function App() {
   };
 
   const mesInfo = MESES_ESCOLARES.find((m) => m.valor === mesEscolar);
+
+  const irAAccionPme = (accionId: string) => {
+    setAccionPmeDestacadaId(accionId);
+    setVista('pme_relojes');
+  };
+
+  const itemsPaleta = useMemo<ItemComandoPaleta[]>(() => {
+    const accionesRapidas: ItemComandoPaleta[] = [
+      {
+        id: 'cmd:vista:tablero',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Ir a Tablero Ejecutivo',
+        subtitulo: 'Vista principal de cumplimiento SIE, Radar PME y alertas',
+        badge: 'Vista',
+        keywords: ['tablero', 'inicio', 'dashboard', 'resumen', 'kpi'],
+        referenciaId: 'vista:tablero',
+      },
+      {
+        id: 'cmd:vista:mapa_coherencia',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Ir a Mapa Interactivo de Coherencia',
+        subtitulo: 'Trazabilidad visual Norma Legal ↔ Nivel N0–N3 ↔ Acción PME ↔ Respaldo',
+        badge: 'Vista',
+        keywords: ['mapa', 'coherencia', 'trazabilidad', 'eslabones', 'rotos'],
+        referenciaId: 'vista:mapa_coherencia',
+      },
+      {
+        id: 'cmd:vista:sostenedor',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Ir a Red Sostenedor / SLEP',
+        subtitulo: 'Consola consolidada de establecimientos y brechas sistémicas',
+        badge: 'Vista',
+        keywords: ['sostenedor', 'slep', 'red', 'establecimientos', 'b2g'],
+        referenciaId: 'vista:sostenedor',
+      },
+      {
+        id: 'cmd:vista:perfilador',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Ir a Perfilador y Matriz SIE',
+        subtitulo: 'Catálogo de 26 obligaciones normativas y perfilamiento institucional',
+        badge: 'Vista',
+        keywords: ['perfilador', 'matriz', 'sie', 'normas', 'catalogo'],
+        referenciaId: 'vista:perfilador',
+      },
+      {
+        id: 'cmd:vista:pme_relojes',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Ir a Concreción PME y Relojes',
+        subtitulo: 'Acciones PME, niveles N0–N3 y vencimientos legales por mes',
+        badge: 'Vista',
+        keywords: ['pme', 'relojes', 'acciones', 'evidencia', 'plazos'],
+        referenciaId: 'vista:pme_relojes',
+      },
+      {
+        id: 'cmd:vista:auditoria_ia',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Ir a Auditoría Documental IA',
+        subtitulo: 'Cruce normativo inteligente de PEI, RICE, D.67 y PME',
+        badge: 'Vista',
+        keywords: ['auditoria', 'ia', 'pdf', 'pei', 'rice', 'd67'],
+        referenciaId: 'vista:auditoria_ia',
+      },
+      {
+        id: 'cmd:vista:cierre_anual',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Ir a Cierre Anual y Recursos',
+        subtitulo: 'Rendición SIE, ejecución SEP/PIE y dossier de cierre',
+        badge: 'Vista',
+        keywords: ['cierre', 'anual', 'recursos', 'sep', 'pie', 'rendicion'],
+        referenciaId: 'vista:cierre_anual',
+      },
+      {
+        id: 'cmd:simulador',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Abrir Simulador Interactivo What-If',
+        subtitulo: 'Proyectar reducción de UTM y alza de cumplimiento SIE en memoria',
+        badge: 'Simulador',
+        keywords: ['simulador', 'what-if', 'proyeccion', 'escenario', 'utm'],
+        referenciaId: 'accion:simulador',
+      },
+      {
+        id: 'cmd:tema',
+        categoria: 'ACCION_RAPIDA',
+        titulo: isDark ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro',
+        subtitulo: 'Alterna la apariencia visual WCAG AA de Radar Inclusivo',
+        badge: 'Tema',
+        keywords: ['tema', 'modo', 'claro', 'oscuro', 'dark', 'light'],
+        referenciaId: 'accion:tema',
+      },
+      {
+        id: 'cmd:lente:SOSTENEDOR',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Cambiar Lente por Rol: Sostenedor',
+        subtitulo: 'Prioriza exposición UTM, cumplimiento SIE y finanzas',
+        badge: 'Lente',
+        keywords: ['lente', 'rol', 'sostenedor', 'finanzas', 'utm'],
+        referenciaId: 'lente:SOSTENEDOR',
+      },
+      {
+        id: 'cmd:lente:DIRECTOR',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Cambiar Lente por Rol: Director',
+        subtitulo: 'Prioriza brechas críticas y protocolos activos',
+        badge: 'Lente',
+        keywords: ['lente', 'rol', 'director', 'direccion', 'protocolos'],
+        referenciaId: 'lente:DIRECTOR',
+      },
+      {
+        id: 'cmd:lente:UTP_PIE',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Cambiar Lente por Rol: UTP / PIE',
+        subtitulo: 'Prioriza concreción real PME y niveles de evidencia N0–N3',
+        badge: 'Lente',
+        keywords: ['lente', 'rol', 'utp', 'pie', 'pedagogica', 'inclusion'],
+        referenciaId: 'lente:UTP_PIE',
+      },
+      {
+        id: 'cmd:imprimir',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Imprimir Informe Ejecutivo (PDF)',
+        subtitulo: 'Abre la vista imprimible oficial con datos reales vigentes',
+        badge: 'PDF',
+        keywords: ['imprimir', 'pdf', 'exportar', 'informe', 'reporte'],
+        referenciaId: 'accion:imprimir',
+      },
+    ];
+
+    return construirIndicePaletaComandos(
+      contextoActivo,
+      CATALOGO_NORMATIVO_CL_2026,
+      accionesRapidas
+    );
+  }, [contextoActivo, isDark]);
+
+  const ejecutarComandoPaleta = (item: ItemComandoPaleta) => {
+    if (item.categoria === 'NORMA') {
+      abrirFichaNorma(item.referenciaId);
+      return;
+    }
+
+    if (item.categoria === 'ACCION_PME') {
+      irAAccionPme(item.referenciaId);
+      return;
+    }
+
+    const ref = item.referenciaId;
+    if (ref.startsWith('vista:')) {
+      const destino = ref.slice(6) as VistaActiva;
+      setVista(destino);
+    } else if (ref === 'accion:tema') {
+      toggleTheme();
+    } else if (ref === 'accion:simulador') {
+      setVista('tablero');
+      setAbrirSimuladorSignal((s) => s + 1);
+    } else if (ref === 'accion:imprimir') {
+      dispararImpresion('informe_ejecutivo');
+    } else if (ref.startsWith('lente:')) {
+      const rol = ref.slice(6) as LenteRol;
+      setVista('tablero');
+      setLenteExterno({ rol, seq: Date.now() });
+    }
+  };
 
   return (
     <>
@@ -998,6 +1183,21 @@ export function App() {
                     : 'Modo Demo'}
                 </span>
 
+                {/* Botón Paleta de Comandos (Ctrl + K) */}
+                <button
+                  type="button"
+                  onClick={() => setPaletaAbierta(true)}
+                  aria-label="Abrir paleta de comandos (Ctrl+K)"
+                  title="Buscar normas, acciones PME o comandos (Ctrl+K)"
+                  className="radar-card inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] print:hidden"
+                >
+                  <Search className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  <span className="hidden md:inline">Buscar</span>
+                  <kbd className="hidden rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-secondary)] sm:inline">
+                    Ctrl+K
+                  </kbd>
+                </button>
+
                 {/* Conmutador Modo Claro / Modo Oscuro */}
                 <button
                   type="button"
@@ -1040,8 +1240,19 @@ export function App() {
                     onExportarPdf={() => dispararImpresion('informe_ejecutivo')}
                     onAbrirNorma={abrirFichaNorma}
                     onNavegarVista={(destino) => setVista(destino)}
+                    lenteExterno={lenteExterno}
+                    abrirSimuladorSignal={abrirSimuladorSignal}
                   />
                 )}
+            {vista === 'mapa_coherencia' && (
+              <MapaCoherenciaInteractivo
+                contexto={contextoActivo}
+                evaluacion={evaluacionActiva}
+                catalogo={CATALOGO_NORMATIVO_CL_2026}
+                onAbrirNorma={abrirFichaNorma}
+                onIrAccionPme={irAAccionPme}
+              />
+            )}
             {vista === 'sostenedor' && (
               <ConsolaSostenedor
                 resumen={resumenSostenedor}
@@ -1080,6 +1291,7 @@ export function App() {
                 onProtocoloCreado={manejarProtocoloCreado}
                 onAbrirNorma={abrirFichaNorma}
                 onNotificar={notificar}
+                accionDestacadaId={accionPmeDestacadaId}
               />
             )}
             {vista === 'auditoria_ia' && (
@@ -1145,6 +1357,15 @@ export function App() {
             notificar('Sesión Sostenedor / SLEP iniciada (Red Completa)');
           }
         }}
+      />
+
+      {/* Paleta de Comandos Global Ctrl + K (oculta al imprimir) */}
+      <PaletaComandos
+        abierta={paletaAbierta}
+        items={itemsPaleta}
+        onCerrar={() => setPaletaAbierta(false)}
+        onAlternar={() => setPaletaAbierta((prev) => !prev)}
+        onEjecutar={ejecutarComandoPaleta}
       />
 
       {/* Drawer Lateral de Ficha Legal SIE (oculto al imprimir) */}

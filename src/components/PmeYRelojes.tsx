@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -44,6 +44,7 @@ interface PmeYRelojesProps {
   onProtocoloCreado: (protocolo: ProtocoloReloj) => void;
   onAbrirNorma?: (referencia: string) => void;
   onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
+  accionDestacadaId?: string | null;
 }
 
 const EVIDENCIA_BADGE: Record<0 | 1 | 2 | 3, { label: string; clase: string }> = {
@@ -79,12 +80,25 @@ export function PmeYRelojes({
   onProtocoloCreado,
   onAbrirNorma,
   onNotificar,
+  accionDestacadaId,
 }: PmeYRelojesProps) {
   const [modalAccion, setModalAccion] = useState(false);
   const [modalProto, setModalProto] = useState(false);
   const [accionEvidenciaActiva, setAccionEvidenciaActiva] = useState<AccionPmeSnapshot | null>(null);
   const [dimensionFiltro, setDimensionFiltro] = useState<'TODAS' | DimensionPme>('TODAS');
   const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    if (!accionDestacadaId) return;
+    setDimensionFiltro('TODAS');
+    const timer = window.setTimeout(() => {
+      const fila = document.querySelector<HTMLElement>(
+        `[data-pme-accion-id="${CSS.escape(accionDestacadaId)}"]`
+      );
+      fila?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [accionDestacadaId]);
 
   const accionesFiltradas =
     dimensionFiltro === 'TODAS'
@@ -370,8 +384,16 @@ export function PmeYRelojes({
                         )
                       : 0;
 
+                  const esDestacada = Boolean(accionDestacadaId && accion.id === accionDestacadaId);
+
                   return (
-                    <tr key={accion.id} className="align-top">
+                    <tr
+                      key={accion.id}
+                      data-pme-accion-id={accion.id}
+                      className={`align-top transition-colors duration-200 ${
+                        esDestacada ? 'bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-primary)]' : ''
+                      }`}
+                    >
                       <td className="px-3.5 py-3.5">
                         <div className="flex items-center gap-2 whitespace-nowrap">
                           <span className="font-mono text-[11px] font-semibold text-[var(--accent-text)]">

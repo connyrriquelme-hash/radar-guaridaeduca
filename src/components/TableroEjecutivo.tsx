@@ -42,7 +42,7 @@ import {
 } from './ui/IlustracionesEducativas';
 
 type DestinoTablero = 'pme_relojes' | 'perfilador' | 'auditoria_ia' | 'cierre_anual';
-type LenteRol = 'SOSTENEDOR' | 'DIRECTOR' | 'UTP_PIE';
+export type LenteRol = 'SOSTENEDOR' | 'DIRECTOR' | 'UTP_PIE';
 
 const LENTE_STORAGE_KEY = 'radar_lente_rol';
 
@@ -86,6 +86,8 @@ interface TableroEjecutivoProps {
   onExportarPdf: () => void;
   onAbrirNorma?: (referencia: string) => void;
   onNavegarVista?: (vista: DestinoTablero) => void;
+  lenteExterno?: { rol: LenteRol; seq: number } | null;
+  abrirSimuladorSignal?: number;
 }
 
 const CARGOS_FILTRO: Array<'TODOS' | CargoResponsable> = [
@@ -104,6 +106,8 @@ export function TableroEjecutivo({
   onExportarPdf,
   onAbrirNorma,
   onNavegarVista,
+  lenteExterno,
+  abrirSimuladorSignal,
 }: TableroEjecutivoProps) {
   const [lenteRol, setLenteRol] = useState<LenteRol>(() => {
     try {
@@ -126,6 +130,20 @@ export function TableroEjecutivo({
   useEffect(() => {
     setSimulacion(crearSimulacionVacia());
   }, [contexto.perfil.id, contexto.mes_escolar]);
+
+  // Sincronizar lente solicitado desde la Paleta de Comandos
+  useEffect(() => {
+    if (!lenteExterno) return;
+    seleccionarLente(lenteExterno.rol);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lenteExterno?.seq]);
+
+  // Abrir simulador What-If solicitado desde la Paleta de Comandos
+  useEffect(() => {
+    if (abrirSimuladorSignal && abrirSimuladorSignal > 0) {
+      setSimuladorAbierto(true);
+    }
+  }, [abrirSimuladorSignal]);
 
   const seleccionarLente = (nuevoLente: LenteRol) => {
     setLenteRol(nuevoLente);
