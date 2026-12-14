@@ -25,11 +25,13 @@ import { CATALOGO_NORMATIVO_CL_2026 } from '../shared/data/demo-establecimientos
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 import {
   aplicarPresetWhatIf,
+  calcularRutaOptimaMeta,
   crearSimulacionVacia,
   extraerBrechasSimulables,
   proyectarEscenarioWhatIf,
   type EstadoSimulacionWhatIf,
   type PresetSimulacionWhatIf,
+  type RutaOptimaMeta,
 } from '../utils/simulador-what-if';
 import { CARGO_LABELS, formatClp } from './formatters';
 import { RadarChartSVG, type RadarEjeDatum } from './RadarChartSVG';
@@ -125,11 +127,17 @@ export function TableroEjecutivo({
   const [simulacion, setSimulacion] = useState<EstadoSimulacionWhatIf>(() =>
     crearSimulacionVacia()
   );
+  const [metaObjetivoSie, setMetaObjetivoSie] = useState<number>(
+    evaluacion.cumplimiento_normativo_pct
+  );
+  const [rutaMetaActiva, setRutaMetaActiva] = useState<RutaOptimaMeta | null>(null);
 
   // Reiniciar simulación al cambiar de establecimiento o mes
   useEffect(() => {
     setSimulacion(crearSimulacionVacia());
-  }, [contexto.perfil.id, contexto.mes_escolar]);
+    setMetaObjetivoSie(evaluacion.cumplimiento_normativo_pct);
+    setRutaMetaActiva(null);
+  }, [contexto.perfil.id, contexto.mes_escolar, evaluacion.cumplimiento_normativo_pct]);
 
   // Sincronizar lente solicitado desde la Paleta de Comandos
   useEffect(() => {
@@ -245,9 +253,29 @@ export function TableroEjecutivo({
   };
 
   const manejarPreset = (preset: PresetSimulacionWhatIf) => {
+    setRutaMetaActiva(null);
     setSimulacion((prev) =>
       aplicarPresetWhatIf(preset, contexto, evaluacion, CATALOGO_NORMATIVO_CL_2026, prev)
     );
+  };
+
+  const manejarCambioMetaSie = (meta: number) => {
+    setMetaObjetivoSie(meta);
+    const ruta = calcularRutaOptimaMeta(
+      contexto,
+      evaluacion,
+      CATALOGO_NORMATIVO_CL_2026,
+      meta,
+      simulacion
+    );
+    setRutaMetaActiva(ruta);
+    setSimulacion(ruta.simulacion);
+  };
+
+  const restablecerSimulacion = () => {
+    setSimulacion(crearSimulacionVacia());
+    setMetaObjetivoSie(evaluacion.cumplimiento_normativo_pct);
+    setRutaMetaActiva(null);
   };
 
   const kpiCardsMap = {
@@ -621,10 +649,13 @@ export function TableroEjecutivo({
         accionesPme={contexto.acciones_pme}
         simulacion={simulacion}
         proyeccion={proyeccion}
+        metaObjetivo={metaObjetivoSie}
+        rutaMeta={rutaMetaActiva}
+        onCambiarMetaSie={manejarCambioMetaSie}
         onToggleNorma={toggleNormaSimulada}
         onCambiarNivelAccion={cambiarNivelAccionSimulado}
         onAplicarPreset={manejarPreset}
-        onRestablecer={() => setSimulacion(crearSimulacionVacia())}
+        onRestablecer={restablecerSimulacion}
         onCerrar={() => setSimuladorAbierto(false)}
       />
 

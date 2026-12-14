@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   aplicarPresetWhatIf,
+  calcularRutaOptimaMeta,
   crearSimulacionVacia,
   extraerBrechasSimulables,
   proyectarEscenarioWhatIf,
@@ -139,5 +140,56 @@ describe('simulador-what-if (Motor puro e inmutable de proyección)', () => {
     expect(proy.hayCambiosActivos).toBe(false);
     expect(proy.cumplimientoSimulado).toBe(100);
     expect(proy.utmEvitadas).toBe(0);
+  });
+
+  it('calcularRutaOptimaMeta selecciona el mínimo de brechas prioritarias para alcanzar la meta sin mutar entradas', () => {
+    const ctx = DEMO_ESTABLECIMIENTOS.MUNICIPAL_SLEP;
+    const evalBase = evaluarSaludInstitucional(ctx, CATALOGO_NORMATIVO_CL_2026);
+    const snapshotCtx = JSON.stringify(ctx);
+    const snapshotEval = JSON.stringify(evalBase);
+
+    const ruta90 = calcularRutaOptimaMeta(ctx, evalBase, CATALOGO_NORMATIVO_CL_2026, 90);
+    expect(ruta90.metaAlcanzada).toBe(true);
+    expect(ruta90.yaSuperabaMeta).toBe(false);
+    expect(ruta90.cumplimientoAlcanzado).toBeGreaterThanOrEqual(90);
+    expect(ruta90.brechasSeleccionadas.length).toBeGreaterThan(0);
+    expect(ruta90.utmEvitadas).toBeGreaterThan(0);
+
+    // Verificar inmutabilidad
+    expect(JSON.stringify(ctx)).toBe(snapshotCtx);
+    expect(JSON.stringify(evalBase)).toBe(snapshotEval);
+
+    // Caso cuando ya se supera la meta
+    const rutaYaSuperada = calcularRutaOptimaMeta(
+      ctx,
+      evalBase,
+      CATALOGO_NORMATIVO_CL_2026,
+      Math.max(10, evalBase.cumplimiento_normativo_pct - 5)
+    );
+    expect(rutaYaSuperada.yaSuperabaMeta).toBe(true);
+    expect(rutaYaSuperada.metaAlcanzada).toBe(true);
+    expect(rutaYaSuperada.brechasSeleccionadas).toHaveLength(0);
+    expect(rutaYaSuperada.utmEvitadas).toBe(0);
+
+    // Caso con 0 brechas
+    const base = DEMO_ESTABLECIMIENTOS.PARTICULAR_PAGADO;
+    const ctxSinBrechas = {
+      ...base,
+      coordinador_convivencia_exclusivo: true,
+      sesiones_consejo_escolar_realizadas: 4,
+      movimientos_sie_sin_accion_pme_count: 0,
+      movimientos_sie_sin_accion_pme_clp: 0,
+      protocolos_activos: [],
+      cursos_pie: [],
+      cumplimiento_normas: CATALOGO_NORMATIVO_CL_2026.map((n) => ({
+        codigo_norma: n.codigo,
+        estado: 'CUMPLE' as const,
+        porcentaje_avance: 100,
+      })),
+    };
+    const evalSin = evaluarSaludInstitucional(ctxSinBrechas, CATALOGO_NORMATIVO_CL_2026);
+    const rutaSin = calcularRutaOptimaMeta(ctxSinBrechas, evalSin, CATALOGO_NORMATIVO_CL_2026, 100);
+    expect(rutaSin.brechasSeleccionadas).toHaveLength(0);
+    expect(rutaSin.metaAlcanzada).toBe(true);
   });
 });

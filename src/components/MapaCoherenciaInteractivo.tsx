@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
@@ -66,6 +65,63 @@ const ESTADO_CADENA_META: Record<
   },
 };
 
+function ConectorBezierSVG({
+  estado,
+  activo,
+  invertirCurva = false,
+}: {
+  estado: EstadoCadenaCoherencia;
+  activo: boolean;
+  invertirCurva?: boolean;
+}) {
+  const strokeColor =
+    estado === 'COMPLETO'
+      ? 'var(--accent-teal)'
+      : estado === 'ROTO'
+        ? 'var(--status-critical)'
+        : 'var(--status-warn)';
+  const esDiscontinuo = estado !== 'COMPLETO';
+  const pathD = invertirCurva
+    ? 'M 3 10 C 16 10, 20 22, 33 22'
+    : 'M 3 22 C 16 22, 20 10, 33 10';
+
+  return (
+    <svg
+      viewBox="0 0 36 32"
+      className="h-8 w-9 shrink-0 overflow-visible"
+      aria-hidden="true"
+      data-conector-svg="true"
+      data-conector-activo={activo ? 'true' : 'false'}
+      data-conector-estado={estado}
+    >
+      <path
+        d={pathD}
+        fill="none"
+        stroke={strokeColor}
+        strokeWidth={activo ? 2.5 : 1.75}
+        strokeLinecap="round"
+        strokeDasharray={esDiscontinuo ? '4 3' : undefined}
+        className={activo ? 'radar-svg-flow' : 'transition-all duration-200'}
+        opacity={activo ? 1 : 0.65}
+      />
+      <circle
+        cx="3"
+        cy={invertirCurva ? '10' : '22'}
+        r={activo ? 2.6 : 2}
+        fill={strokeColor}
+        opacity={activo ? 1 : 0.7}
+      />
+      <circle
+        cx="33"
+        cy={invertirCurva ? '22' : '10'}
+        r={activo ? 2.8 : 2.1}
+        fill={strokeColor}
+        opacity={activo ? 1 : 0.85}
+      />
+    </svg>
+  );
+}
+
 export function MapaCoherenciaInteractivo({
   contexto,
   evaluacion,
@@ -75,6 +131,7 @@ export function MapaCoherenciaInteractivo({
 }: MapaCoherenciaInteractivoProps) {
   const [filtro, setFiltro] = useState<FiltroMapa>('TODAS');
   const [seleccion, setSeleccion] = useState<SeleccionMapaCoherencia | null>(null);
+  const [hoverCadenaId, setHoverCadenaId] = useState<string | null>(null);
 
   const mapa = useMemo(
     () => construirMapaCoherencia(contexto, evaluacion, catalogo),
@@ -271,7 +328,7 @@ export function MapaCoherenciaInteractivo({
 
       {/* Encabezados de Columnas (solo escritorio) */}
       {cadenasFiltradas.length > 0 && (
-        <div className="hidden grid-cols-[1.35fr_24px_0.75fr_24px_1.35fr_24px_1fr] items-center gap-2 px-3 lg:grid">
+        <div className="hidden grid-cols-[1.35fr_36px_0.75fr_36px_1.35fr_36px_1fr] items-center gap-1.5 px-3 lg:grid">
           <div className="radar-meta-label">1. Norma Legal SIE</div>
           <div />
           <div className="radar-meta-label text-center">2. Nivel N0–N3</div>
@@ -306,11 +363,7 @@ export function MapaCoherenciaInteractivo({
                 ? 'border-[var(--status-critical-border)]'
                 : 'border-[var(--border-subtle)]';
 
-            const colorConector = destacada
-              ? 'text-[var(--accent-primary)]'
-              : cadena.estadoCadena === 'ROTO'
-                ? 'text-[var(--status-critical)]'
-                : 'text-[var(--text-muted)]';
+            const conectorActivo = destacada || hoverCadenaId === cadena.id;
 
             return (
               <article
@@ -319,11 +372,13 @@ export function MapaCoherenciaInteractivo({
                 data-estado-cadena={cadena.estadoCadena}
                 data-destacado={destacada ? 'true' : 'false'}
                 data-atenuado={atenuada ? 'true' : 'false'}
+                onMouseEnter={() => setHoverCadenaId(cadena.id)}
+                onMouseLeave={() => setHoverCadenaId((prev) => (prev === cadena.id ? null : prev))}
                 className={`radar-card rounded-2xl border p-3.5 transition-all duration-200 sm:p-4 ${bordeCadena} ${
                   atenuada ? 'opacity-40' : 'opacity-100'
                 }`}
               >
-                <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[1.35fr_24px_0.75fr_24px_1.35fr_24px_1fr] lg:gap-2">
+                <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[1.35fr_36px_0.75fr_36px_1.35fr_36px_1fr] lg:gap-1.5">
                   {/* Columna 1: Norma Legal */}
                   <button
                     type="button"
@@ -357,9 +412,9 @@ export function MapaCoherenciaInteractivo({
                     </div>
                   </button>
 
-                  {/* Conector 1 -> 2 */}
-                  <div className={`hidden items-center justify-center lg:flex ${colorConector}`} aria-hidden="true">
-                    <ArrowRight className="h-4 w-4" />
+                  {/* Conector Bézier 1 -> 2 */}
+                  <div className="hidden items-center justify-center lg:flex">
+                    <ConectorBezierSVG estado={cadena.estadoCadena} activo={conectorActivo} />
                   </div>
 
                   {/* Columna 2: Nivel N0-N3 */}
@@ -377,9 +432,13 @@ export function MapaCoherenciaInteractivo({
                     </span>
                   </div>
 
-                  {/* Conector 2 -> 3 */}
-                  <div className={`hidden items-center justify-center lg:flex ${colorConector}`} aria-hidden="true">
-                    <ArrowRight className="h-4 w-4" />
+                  {/* Conector Bézier 2 -> 3 */}
+                  <div className="hidden items-center justify-center lg:flex">
+                    <ConectorBezierSVG
+                      estado={cadena.estadoCadena}
+                      activo={conectorActivo}
+                      invertirCurva
+                    />
                   </div>
 
                   {/* Columna 3: Acciones PME vinculadas */}
@@ -423,9 +482,9 @@ export function MapaCoherenciaInteractivo({
                     )}
                   </div>
 
-                  {/* Conector 3 -> 4 */}
-                  <div className={`hidden items-center justify-center lg:flex ${colorConector}`} aria-hidden="true">
-                    <ArrowRight className="h-4 w-4" />
+                  {/* Conector Bézier 3 -> 4 */}
+                  <div className="hidden items-center justify-center lg:flex">
+                    <ConectorBezierSVG estado={cadena.estadoCadena} activo={conectorActivo} />
                   </div>
 
                   {/* Columna 4: Respaldo / Verificación */}

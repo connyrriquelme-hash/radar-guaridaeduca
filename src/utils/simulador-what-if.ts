@@ -50,6 +50,17 @@ export interface ResultadoSimulacionWhatIf {
 
 export type PresetSimulacionWhatIf = 'cerrar-criticas' | 'subir-n0-n1';
 
+export interface RutaOptimaMeta {
+  metaSolicitada: number;
+  cumplimientoInicial: number;
+  cumplimientoAlcanzado: number;
+  metaAlcanzada: boolean;
+  yaSuperabaMeta: boolean;
+  brechasSeleccionadas: BrechaSimulableItem[];
+  utmEvitadas: number;
+  simulacion: EstadoSimulacionWhatIf;
+}
+
 export function crearSimulacionVacia(): EstadoSimulacionWhatIf {
   return {
     normasResueltas: {},
@@ -278,5 +289,88 @@ export function proyectarEscenarioWhatIf(
     accionesElevadasCount,
     hayCambiosActivos,
     evaluacionProyectada,
+  };
+}
+
+/**
+ * Calcula el conjunto mínimo de brechas (priorizando mayor impacto en UTM y cumplimiento)
+ * necesario para alcanzar una meta objetivo de Cumplimiento SIE (%).
+ * 100% puro e inmutable.
+ */
+export function calcularRutaOptimaMeta(
+  contexto: ContextoEvaluacionInstitucional,
+  evaluacionBase: ResultadoEvaluacionInstitucional,
+  catalogo: ObligacionNormativa[],
+  metaSiePorcentaje: number,
+  estadoBase: EstadoSimulacionWhatIf = crearSimulacionVacia()
+): RutaOptimaMeta {
+  const meta = Math.max(0, Math.min(100, Math.round(metaSiePorcentaje)));
+  const cumplimientoInicial = evaluacionBase.cumplimiento_normativo_pct;
+  const nivelesBase = { ...estadoBase.nivelesAccionSimulados };
+
+  if (cumplimientoInicial >= meta) {
+    return {
+      metaSolicitada: meta,
+      cumplimientoInicial,
+      cumplimientoAlcanzado: cumplimientoInicial,
+      metaAlcanzada: true,
+      yaSuperabaMeta: true,
+      brechasSeleccionadas: [],
+      utmEvitadas: 0,
+      simulacion: {
+        normasResueltas: {},
+        nivelesAccionSimulados: nivelesBase,
+      },
+    };
+  }
+
+  const brechas = extraerBrechasSimulables(contexto, evaluacionBase, catalogo);
+  if (brechas.length === 0) {
+    return {
+      metaSolicitada: meta,
+      cumplimientoInicial,
+      cumplimientoAlcanzado: cumplimientoInicial,
+      metaAlcanzada: cumplimientoInicial >= meta,
+      yaSuperabaMeta: false,
+      brechasSeleccionadas: [],
+      utmEvitadas: 0,
+      simulacion: {
+        normasResueltas: {},
+        nivelesAccionSimulados: nivelesBase,
+      },
+    };
+  }
+
+  const normasResueltas: Record<string, boolean> = {};
+  const seleccionadas: BrechaSimulableItem[] = [];
+  let ultimaProyeccion = proyectarEscenarioWhatIf(contexto, evaluacionBase, catalogo, {
+    normasResueltas,
+    nivelesAccionSimulados: nivelesBase,
+  });
+
+  for (const brecha of brechas) {
+    normasResueltas[brecha.codigo_norma] = true;
+    seleccionadas.push({ ...brecha });
+    ultimaProyeccion = proyectarEscenarioWhatIf(contexto, evaluacionBase, catalogo, {
+      normasResueltas,
+      nivelesAccionSimulados: nivelesBase,
+    });
+    if (ultimaProyeccion.cumplimientoSimulado >= meta) {
+      break;
+    }
+  }
+
+  return {
+    metaSolicitada: meta,
+    cumplimientoInicial,
+    cumplimientoAlcanzado: ultimaProyeccion.cumplimientoSimulado,
+    metaAlcanzada: ultimaProyeccion.cumplimientoSimulado >= meta,
+    yaSuperabaMeta: false,
+    brechasSeleccionadas: seleccionadas,
+    utmEvitadas: ultimaProyeccion.utmEvitadas,
+    simulacion: {
+      normasResueltas: { ...normasResueltas },
+      nivelesAccionSimulados: nivelesBase,
+    },
   };
 }

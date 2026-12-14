@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Download,
   FileCheck2,
@@ -86,8 +89,39 @@ export function PmeYRelojes({
   const [modalAccion, setModalAccion] = useState(false);
   const [modalProto, setModalProto] = useState(false);
   const [accionEvidenciaActiva, setAccionEvidenciaActiva] = useState<AccionPmeSnapshot | null>(null);
+  const [accionExpandidaId, setAccionExpandidaId] = useState<string | null>(null);
   const [dimensionFiltro, setDimensionFiltro] = useState<'TODAS' | DimensionPme>('TODAS');
+  const [horizonteReloj, setHorizonteReloj] = useState<'TODOS' | 15 | 30 | 60>('TODOS');
   const [guardando, setGuardando] = useState(false);
+
+  const NORMA_POR_DIMENSION: Record<DimensionPme, { codigo: string; titulo: string }> = {
+    GESTION_PEDAGOGICA: {
+      codigo: 'DEC-67-EVALUACION',
+      titulo: 'Decreto 67 / D.83 DUA / D.170 PIE',
+    },
+    LIDERAZGO: {
+      codigo: 'GOB-CONSEJO-ESC',
+      titulo: 'Decreto 24 Consejo Escolar y Cuenta Pública',
+    },
+    CONVIVENCIA_ESCOLAR: {
+      codigo: 'SIE-CIRC-482',
+      titulo: 'RICE (Circ. 482/860), Ley 21.809 y DEC (Circ. 586)',
+    },
+    GESTION_RECURSOS: {
+      codigo: 'FIN-REND-SIE-SEP',
+      titulo: 'Rendición SIE / Ley SEP 20.248 y Subvenciones',
+    },
+  };
+
+  const protocolosConDias = contexto.protocolos_activos.map((proto) => {
+    const diasRestantes = Math.max(0, 60 - proto.dias_transcurridos_investigacion);
+    return { proto, diasRestantes };
+  });
+
+  const protocolosFiltrados = protocolosConDias.filter(({ diasRestantes }) => {
+    if (horizonteReloj === 'TODOS') return true;
+    return diasRestantes <= horizonteReloj;
+  });
 
   useEffect(() => {
     if (!accionDestacadaId) return;
@@ -386,20 +420,39 @@ export function PmeYRelojes({
                       : 0;
 
                   const esDestacada = Boolean(accionDestacadaId && accion.id === accionDestacadaId);
+                  const expandida = accionExpandidaId === accion.id;
+                  const normaRel = NORMA_POR_DIMENSION[accion.dimension];
 
                   return (
-                    <tr
-                      key={accion.id}
-                      data-pme-accion-id={accion.id}
-                      className={`align-top transition-colors duration-200 ${
-                        esDestacada ? 'bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-primary)]' : ''
-                      }`}
-                    >
-                      <td className="px-3.5 py-3.5">
-                        <div className="flex items-center gap-2 whitespace-nowrap">
-                          <span className="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
-                            {accion.codigo_accion}
-                          </span>
+                    <Fragment key={accion.id}>
+                      <tr
+                        data-pme-accion-id={accion.id}
+                        className={`align-top transition-colors duration-200 ${
+                          esDestacada ? 'bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-primary)]' : ''
+                        }`}
+                      >
+                        <td className="px-3.5 py-3.5">
+                          <div className="flex items-center gap-2 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAccionExpandidaId((prev) =>
+                                  prev === accion.id ? null : accion.id
+                                )
+                              }
+                              aria-expanded={expandida}
+                              aria-label={`Ver detalle inline de ${accion.codigo_accion}`}
+                              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-text)] print:hidden"
+                            >
+                              {expandida ? (
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              ) : (
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                            <span className="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
+                              {accion.codigo_accion}
+                            </span>
                           <span className="rounded bg-slate-200 dark:bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
                             {accion.codigo_eid}
                           </span>
@@ -468,20 +521,74 @@ export function PmeYRelojes({
                         </button>
                       </td>
 
-                      <td className="py-3.5 text-right whitespace-nowrap">
-                        <span
-                          className={`font-mono text-base font-bold ${
-                            concrecionReal >= 70
-                              ? 'text-emerald-700 dark:text-emerald-300'
-                              : concrecionReal >= 45
-                                ? 'text-amber-700 dark:text-amber-300'
-                                : 'text-red-700 dark:text-red-300'
-                          }`}
+                        <td className="py-3.5 text-right whitespace-nowrap">
+                          <span
+                            className={`font-mono text-base font-bold ${
+                              concrecionReal >= 70
+                                ? 'text-emerald-700 dark:text-emerald-300'
+                                : concrecionReal >= 45
+                                  ? 'text-amber-700 dark:text-amber-300'
+                                  : 'text-red-700 dark:text-red-300'
+                            }`}
+                          >
+                            {concrecionReal}%
+                          </span>
+                        </td>
+                      </tr>
+                      {expandida && (
+                        <tr
+                          data-pme-inline-detail={accion.id}
+                          className="bg-[var(--bg-subtle)]/75"
                         >
-                          {concrecionReal}%
-                        </span>
-                      </td>
-                    </tr>
+                          <td colSpan={6} className="px-4 py-3.5">
+                            <div className="grid grid-cols-1 gap-3 text-xs md:grid-cols-3">
+                              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+                                <div className="radar-meta-label">Norma Legal Asociada</div>
+                                <div className="mt-1 font-mono text-[11px] font-bold text-[var(--accent-text)]">
+                                  {normaRel.codigo}
+                                </div>
+                                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                                  {normaRel.titulo}
+                                </p>
+                                {onAbrirNorma && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onAbrirNorma(normaRel.codigo)}
+                                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-text)] hover:underline print:hidden"
+                                  >
+                                    <BookOpen className="h-3 w-3" />
+                                    Abrir ficha legal SIE
+                                  </button>
+                                )}
+                              </div>
+
+                              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+                                <div className="radar-meta-label">Medio de Verificación</div>
+                                <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-primary)]">
+                                  {accion.evidencias_resumen || 'Sin resumen de verificador cargado.'}
+                                </p>
+                                <div className="mt-1.5 text-[10.5px] text-[var(--text-secondary)]">
+                                  Dimensión: <strong>{ETIQUETAS_DIMENSION_PME[accion.dimension]}</strong>
+                                </div>
+                              </div>
+
+                              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+                                <div className="radar-meta-label">Nivel N0–N3 y Concreción</div>
+                                <div className="mt-1 flex items-center gap-2">
+                                  <span className={`inline-block rounded border px-2 py-0.5 text-[10.5px] font-semibold ${evInfo.clase}`}>
+                                    {evInfo.label}
+                                  </span>
+                                </div>
+                                <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                                  Declarado {accion.avance_pedagogico_pct}% → Real ponderado{' '}
+                                  <strong className="text-[var(--text-primary)]">{concrecionReal}%</strong>
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })
               )}
@@ -563,14 +670,65 @@ export function PmeYRelojes({
           </div>
         </div>
 
+        {/* Conmutador de horizonte temporal (Fase D7, print:hidden) */}
+        <div
+          className="mb-4 flex flex-wrap items-center gap-1.5 print:hidden"
+          role="group"
+          aria-label="Filtrar relojes legales por horizonte temporal"
+        >
+          {(
+            [
+              ['TODOS', 'Todos', protocolosConDias.length],
+              [
+                15,
+                'Próximos 15 días',
+                protocolosConDias.filter((p) => p.diasRestantes <= 15).length,
+              ],
+              [
+                30,
+                '30 días',
+                protocolosConDias.filter((p) => p.diasRestantes <= 30).length,
+              ],
+              [
+                60,
+                '60 días',
+                protocolosConDias.filter((p) => p.diasRestantes <= 60).length,
+              ],
+            ] as const
+          ).map(([val, label, count]) => {
+            const activo = horizonteReloj === val;
+            return (
+              <button
+                key={String(val)}
+                type="button"
+                aria-pressed={activo}
+                onClick={() => setHorizonteReloj(val)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  activo
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-on)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>{label}</span>
+                <span
+                  className={`rounded-full px-1.5 font-mono text-[10px] tabular-nums ${
+                    activo ? 'bg-white/20 text-current' : 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {contexto.protocolos_activos.length === 0 ? (
+          {protocolosFiltrados.length === 0 ? (
             <div className="rounded-lg border radar-surface-2 border-[var(--border-subtle)] p-4 text-xs text-[var(--text-secondary)] lg:col-span-2">
-              Sin protocolos activos registrados en este establecimiento.
+              Sin protocolos activos dentro del horizonte temporal seleccionado.
             </div>
           ) : (
-            contexto.protocolos_activos.map((proto) => {
-              const diasRestantesInv = 60 - proto.dias_transcurridos_investigacion;
+            protocolosFiltrados.map(({ proto, diasRestantes: diasRestantesInv }) => {
               const suspExcedida =
                 proto.tiene_suspension_cautelar && proto.dias_habiles_suspension > 15;
               const invExcedida = proto.dias_transcurridos_investigacion > 60;
@@ -578,6 +736,10 @@ export function PmeYRelojes({
               const faltaMonitoreo =
                 proto.tiene_suspension_cautelar && !proto.monitoreo_pedagogico_suspension;
               const enRiesgo = suspExcedida || invExcedida || faltaDia1 || faltaMonitoreo;
+              const pctTiempo = Math.min(
+                100,
+                Math.round((proto.dias_transcurridos_investigacion / 60) * 100)
+              );
 
               return (
                 <div
@@ -609,6 +771,32 @@ export function PmeYRelojes({
                   </div>
 
                   <p className="mt-2 text-xs text-[var(--text-secondary)]">{proto.resumen_anonimo}</p>
+
+                  {/* Barra visual de línea de tiempo comparativa (plazo legal 60 días) */}
+                  <div className="mt-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+                    <div className="mb-1 flex items-center justify-between text-[11px]">
+                      <span className="font-medium text-[var(--text-secondary)]">
+                        Progreso plazo legal (60 días)
+                      </span>
+                      <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+                        Día {proto.dias_transcurridos_investigacion}/60 · Restan {diasRestantesInv}d
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${pctTiempo}%`,
+                          backgroundColor:
+                            invExcedida || diasRestantesInv <= 15
+                              ? 'var(--status-critical)'
+                              : diasRestantesInv <= 30
+                                ? 'var(--status-warn)'
+                                : 'var(--status-ok)',
+                        }}
+                      />
+                    </div>
+                  </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
                     <div className="rounded-lg border radar-card border-[var(--border-subtle)] p-2.5">

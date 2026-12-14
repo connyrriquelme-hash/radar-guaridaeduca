@@ -204,7 +204,15 @@
   box-shadow: var(--card-shadow);
 }
 
+.radar-card-info {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  box-shadow: none;
+}
+
 .radar-card-actionable {
+  cursor: pointer;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease,
     box-shadow 180ms ease, background-color 180ms ease;
 }
@@ -375,12 +383,23 @@
   animation: radar-slide-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes radar-svg-dash {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+.radar-svg-flow {
+  animation: radar-svg-dash 900ms linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .radar-animate-backdrop,
   .radar-stagger,
   .radar-animate-modal,
   .radar-animate-drawer-right,
-  .radar-animate-drawer-left {
+  .radar-animate-drawer-left,
+  .radar-svg-flow {
     animation: none !important;
   }
 

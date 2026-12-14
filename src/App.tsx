@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   ClipboardList,
+  Compass,
   GitBranch,
   KeyRound,
   LayoutDashboard,
@@ -58,6 +59,7 @@ import {
   DrawerNormaLegal,
 } from './components/DrawerNormaLegal';
 import { PaletaComandos } from './components/PaletaComandos';
+import { TourDemoGuiado } from './components/TourDemoGuiado';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { RadarSkeleton } from './components/ui/EstadosVisuales';
 import { MESES_ESCOLARES } from './components/formatters';
@@ -158,6 +160,7 @@ export function App() {
   const [normaDrawer, setNormaDrawer] = useState<ObligacionNormativa | null>(null);
   const [busquedaMatrizInicial, setBusquedaMatrizInicial] = useState<string>('');
   const [paletaAbierta, setPaletaAbierta] = useState(false);
+  const [tourAbierto, setTourAbierto] = useState(false);
   const [accionPmeDestacadaId, setAccionPmeDestacadaId] = useState<string | null>(null);
   const [lenteExterno, setLenteExterno] = useState<{ rol: LenteRol; seq: number } | null>(null);
   const [abrirSimuladorSignal, setAbrirSimuladorSignal] = useState(0);
@@ -1206,6 +1209,18 @@ export function App() {
                     : 'Modo Demo'}
                 </span>
 
+                {/* Botón Recorrido Rápido (Tour de 4 pasos, print:hidden) */}
+                <button
+                  type="button"
+                  onClick={() => setTourAbierto(true)}
+                  aria-label="Abrir recorrido rápido de 4 pasos"
+                  title="Recorrido rápido por las funciones clave"
+                  className="radar-card inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-teal)] hover:text-[var(--text-primary)] print:hidden"
+                >
+                  <Compass className="h-3.5 w-3.5 text-[var(--accent-teal)]" />
+                  <span className="hidden xl:inline">Recorrido rápido</span>
+                </button>
+
                 {/* Botón Paleta de Comandos (Ctrl + K) */}
                 <button
                   type="button"
@@ -1389,6 +1404,13 @@ export function App() {
             notificar('Sesión Sostenedor / SLEP iniciada (Red Completa)');
           }
         }}
+      />
+
+      {/* Tour Interactivo Opcional de 4 Pasos (oculto al imprimir) */}
+      <TourDemoGuiado
+        abierto={tourAbierto}
+        onCerrar={() => setTourAbierto(false)}
+        onNavegarVista={(destino) => setVista(destino)}
       />
 
       {/* Paleta de Comandos Global Ctrl + K (oculta al imprimir) */}

@@ -5,6 +5,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  Target,
   X,
 } from 'lucide-react';
 import type { AccionPmeSnapshot } from '../shared/contracts/radar-v2-contracts';
@@ -13,6 +14,7 @@ import type {
   EstadoSimulacionWhatIf,
   PresetSimulacionWhatIf,
   ResultadoSimulacionWhatIf,
+  RutaOptimaMeta,
 } from '../utils/simulador-what-if';
 import { formatClp } from './formatters';
 import { IlustracionEscuelaEquilibrio } from './ui/IlustracionesEducativas';
@@ -23,6 +25,9 @@ interface SimuladorWhatIfProps {
   accionesPme: AccionPmeSnapshot[];
   simulacion: EstadoSimulacionWhatIf;
   proyeccion: ResultadoSimulacionWhatIf;
+  metaObjetivo: number;
+  rutaMeta: RutaOptimaMeta | null;
+  onCambiarMetaSie: (meta: number) => void;
   onToggleNorma: (codigoNorma: string) => void;
   onCambiarNivelAccion: (accionId: string, nivel: 0 | 1 | 2 | 3) => void;
   onAplicarPreset: (preset: PresetSimulacionWhatIf) => void;
@@ -30,12 +35,17 @@ interface SimuladorWhatIfProps {
   onCerrar: () => void;
 }
 
+const MARCAS_META_SIE = [80, 90, 95, 100] as const;
+
 export function SimuladorWhatIf({
   abierto,
   brechas,
   accionesPme,
   simulacion,
   proyeccion,
+  metaObjetivo,
+  rutaMeta,
+  onCambiarMetaSie,
   onToggleNorma,
   onCambiarNivelAccion,
   onAplicarPreset,
@@ -148,6 +158,105 @@ export function SimuladorWhatIf({
             </span>
           )}
         </div>
+      </div>
+
+      {/* Planificador de Meta SIE con Slider (Fase D7) */}
+      <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <Target className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+            <div>
+              <label
+                htmlFor="slider-meta-sie"
+                className="text-xs font-bold text-[var(--text-primary)]"
+              >
+                Planificador de Meta SIE
+              </label>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Desliza el objetivo para activar automáticamente la ruta óptima de cierre de brechas
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)]">Objetivo:</span>
+            <span
+              data-meta-sie-valor="true"
+              className="radar-badge radar-badge-teal px-2.5 py-1 font-mono text-xs font-bold tabular-nums"
+            >
+              {metaObjetivo}% SIE
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-col gap-2">
+          <input
+            id="slider-meta-sie"
+            type="range"
+            min={Math.min(70, proyeccion.cumplimientoBase)}
+            max={100}
+            step={1}
+            value={metaObjetivo}
+            onChange={(e) => onCambiarMetaSie(Number(e.target.value))}
+            aria-label="Meta objetivo de Cumplimiento SIE en porcentaje"
+            aria-valuetext={`${metaObjetivo}% de cumplimiento SIE`}
+            className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-[var(--bg-surface)] accent-[var(--accent-teal)]"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span className="font-mono tabular-nums text-[var(--text-secondary)]">
+              Base actual: <strong>{proyeccion.cumplimientoBase}%</strong>
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {MARCAS_META_SIE.map((marca) => (
+                <button
+                  key={marca}
+                  type="button"
+                  onClick={() => onCambiarMetaSie(marca)}
+                  className={`rounded-md border px-2 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums transition ${
+                    metaObjetivo === marca
+                      ? 'border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white dark:text-slate-950'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-teal)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {marca}%
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {rutaMeta && (
+          <div
+            data-meta-sie-resumen="true"
+            className="mt-2.5 rounded-lg border border-[var(--accent-teal-border)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
+          >
+            {rutaMeta.yaSuperabaMeta ? (
+              <span>
+                El establecimiento ya cumple o supera la meta de{' '}
+                <strong className="font-mono tabular-nums">{rutaMeta.metaSolicitada}% SIE</strong>{' '}
+                (actual: <strong className="font-mono tabular-nums">{rutaMeta.cumplimientoInicial}%</strong>).
+              </span>
+            ) : rutaMeta.brechasSeleccionadas.length > 0 ? (
+              <span>
+                Cierra{' '}
+                <strong className="font-mono tabular-nums text-[var(--accent-teal)]">
+                  {rutaMeta.brechasSeleccionadas.length} brecha(s) clave
+                </strong>{' '}
+                para alcanzar{' '}
+                <strong className="font-mono tabular-nums">
+                  {rutaMeta.cumplimientoAlcanzado}% SIE
+                </strong>{' '}
+                y evitar{' '}
+                <strong className="font-mono tabular-nums text-[var(--status-ok)]">
+                  {rutaMeta.utmEvitadas.toLocaleString('es-CL')} UTM
+                </strong>
+                .
+              </span>
+            ) : (
+              <span>No hay brechas adicionales disponibles para elevar el cumplimiento.</span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Lista interactiva de brechas normativas */}
