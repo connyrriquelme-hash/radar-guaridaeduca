@@ -4,6 +4,7 @@ import type { ObligacionNormativa } from '../shared/contracts/radar-v2-contracts
 import { UTM_REFERENCIA_CL_2026 } from '../shared/data/demo-establecimientos';
 import { CARGO_LABELS, SEVERIDAD_SIE_STYLES, formatClp } from './formatters';
 import { EvidenciasDocumentales } from './EvidenciasDocumentales';
+import type { NotificarFn } from './ToastContainer';
 
 export function buscarNormaPorReferencia(
   texto: string | null | undefined,
@@ -72,7 +73,7 @@ interface DrawerNormaLegalProps {
   autenticado: boolean;
   onCerrar: () => void;
   onVerEnMatriz: (codigoNorma: string) => void;
-  onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
+  onNotificar?: NotificarFn;
 }
 
 export function DrawerNormaLegal({

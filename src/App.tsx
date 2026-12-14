@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardCheck,
+  ClipboardList,
   GitBranch,
   KeyRound,
   LayoutDashboard,
@@ -51,7 +52,7 @@ import {
   ModalAccesoDirectivo,
   type OpcionEstablecimientoAcceso,
 } from './components/ModalAccesoDirectivo';
-import { ToastContainer, type ToastItem } from './components/ToastContainer';
+import { ToastContainer, type NotificarFn, type ToastItem } from './components/ToastContainer';
 import {
   buscarNormaPorReferencia,
   DrawerNormaLegal,
@@ -88,12 +89,18 @@ const MapaCoherenciaInteractivo = lazy(() =>
     default: m.MapaCoherenciaInteractivo,
   }))
 );
+const SimulacroFiscalizacion = lazy(() =>
+  import('./components/SimulacroFiscalizacion').then((m) => ({
+    default: m.SimulacroFiscalizacion,
+  }))
+);
 
 type VistaActiva =
   | 'tablero'
   | 'sostenedor'
   | 'perfilador'
   | 'mapa_coherencia'
+  | 'simulacro_sie'
   | 'pme_relojes'
   | 'auditoria_ia'
   | 'cierre_anual'
@@ -175,12 +182,13 @@ export function App() {
     });
   };
 
-  const notificar = (mensaje: string, tipo: 'success' | 'info' = 'success') => {
+  const notificar: NotificarFn = (mensaje, tipo = 'success', opciones) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, mensaje, tipo }]);
+    const duracion = opciones?.duracionMs ?? (opciones?.accion ? 5000 : 3400);
+    setToasts((prev) => [...prev.slice(-3), { id, mensaje, tipo, accion: opciones?.accion }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3400);
+    }, duracion);
   };
 
   const abrirFichaNorma = (referencia: string) => {
@@ -593,6 +601,12 @@ export function App() {
           icon: GitBranch,
           badge: 'Trazabilidad',
         },
+        {
+          id: 'simulacro_sie',
+          label: 'Simulacro SIE',
+          icon: ClipboardList,
+          badge: 'Visita',
+        },
         { id: 'pme_relojes', label: 'Concreción PME y Relojes', icon: ClipboardCheck },
         { id: 'cierre_anual', label: 'Cierre Anual y Recursos', icon: BarChart3, badge: 'Fase 3' },
       ],
@@ -663,6 +677,15 @@ export function App() {
         badge: 'Vista',
         keywords: ['mapa', 'coherencia', 'trazabilidad', 'eslabones', 'rotos'],
         referenciaId: 'vista:mapa_coherencia',
+      },
+      {
+        id: 'cmd:vista:simulacro_sie',
+        categoria: 'ACCION_RAPIDA',
+        titulo: 'Ir a Simulacro de Fiscalización SIE',
+        subtitulo: 'Recorrido guiado previo a visita de Superintendencia con índice de preparación',
+        badge: 'Vista',
+        keywords: ['simulacro', 'fiscalizacion', 'visita', 'sie', 'carpeta', 'checklist'],
+        referenciaId: 'vista:simulacro_sie',
       },
       {
         id: 'cmd:vista:sostenedor',
@@ -1251,6 +1274,15 @@ export function App() {
                 catalogo={CATALOGO_NORMATIVO_CL_2026}
                 onAbrirNorma={abrirFichaNorma}
                 onIrAccionPme={irAAccionPme}
+              />
+            )}
+            {vista === 'simulacro_sie' && (
+              <SimulacroFiscalizacion
+                contexto={contextoActivo}
+                evaluacion={evaluacionActiva}
+                catalogo={CATALOGO_NORMATIVO_CL_2026}
+                onAbrirNorma={abrirFichaNorma}
+                onNotificar={notificar}
               />
             )}
             {vista === 'sostenedor' && (

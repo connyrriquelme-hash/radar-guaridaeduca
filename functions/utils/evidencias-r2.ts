@@ -110,3 +110,12 @@ export function construirR2KeyEvidencia(params: {
   const uuid = sanitizarSegmentoClave(params.uuid);
   return `${estab}/${params.entidadTipo}/${entidad}/${uuid}-${params.nombreSanitizado}`;
 }
+
+export function construirContentDispositionEvidencia(
+  nombreArchivo: string,
+  inline = false
+): string {
+  const safeFilename = nombreArchivo.replace(/["\\\r\n]/g, '_');
+  const tipo = inline ? 'inline' : 'attachment';
+  return `${tipo}; filename="${safeFilename}"`;
+}

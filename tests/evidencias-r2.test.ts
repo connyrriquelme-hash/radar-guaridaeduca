@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  construirContentDispositionEvidencia,
   construirR2KeyEvidencia,
   MAX_EVIDENCIA_BYTES,
   sanitizarNombreArchivo,
@@ -82,5 +83,18 @@ describe('evidencias-r2 (Validación de archivos y claves seguras para R2)', () 
       nombreSanitizado: limpio,
     });
     expect(key).toBe('estab-slep-01/NORMA/SIE-CIRC-482/1234-abcd-Resolucion_Exenta_45_n.pdf');
+  });
+
+  it('construye Content-Disposition attachment por defecto e inline cuando se solicita vista previa', () => {
+    expect(construirContentDispositionEvidencia('Acta_RICE_2026.pdf', false)).toBe(
+      'attachment; filename="Acta_RICE_2026.pdf"'
+    );
+    expect(construirContentDispositionEvidencia('Acta_RICE_2026.pdf', true)).toBe(
+      'inline; filename="Acta_RICE_2026.pdf"'
+    );
+    // Sanitiza comillas y saltos de línea para prevenir inyección de cabeceras
+    expect(construirContentDispositionEvidencia('archivo"\r\nmalo.pdf', true)).toBe(
+      'inline; filename="archivo___malo.pdf"'
+    );
   });
 });

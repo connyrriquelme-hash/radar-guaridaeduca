@@ -81,6 +81,7 @@ import {
 } from '../middleware/auth';
 import { hashPassword, verifyPassword } from '../utils/password';
 import {
+  construirContentDispositionEvidencia,
   construirR2KeyEvidencia,
   ENTIDAD_TIPOS_PERMITIDOS,
   validarArchivoEvidencia,
@@ -2467,10 +2468,13 @@ app.get('/evidencias/:id/descargar', requireAuthMiddleware, async (c) => {
     return c.json({ error: 'El archivo binario no existe en Cloudflare R2.' }, 404);
   }
 
-  const safeFilename = row.nombre_archivo.replace(/["\\\r\n]/g, '_');
+  const esInline = c.req.query('inline') === '1';
   const headers = new Headers();
   headers.set('Content-Type', row.content_type || 'application/octet-stream');
-  headers.set('Content-Disposition', `attachment; filename="${safeFilename}"`);
+  headers.set(
+    'Content-Disposition',
+    construirContentDispositionEvidencia(row.nombre_archivo, esInline)
+  );
   headers.set('X-Content-Type-Options', 'nosniff');
   return new Response(obj.body as unknown as BodyInit, { status: 200, headers });
 });

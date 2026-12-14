@@ -33,6 +33,7 @@ import {
 } from './formatters';
 import { TimelineRelojesLegales } from './TimelineRelojesLegales';
 import { EvidenciasDocumentales } from './EvidenciasDocumentales';
+import type { NotificarFn } from './ToastContainer';
 
 interface PmeYRelojesProps {
   contexto: ContextoEvaluacionInstitucional;
@@ -43,7 +44,7 @@ interface PmeYRelojesProps {
   onAccionCreada: (accion: AccionPmeSnapshot) => void;
   onProtocoloCreado: (protocolo: ProtocoloReloj) => void;
   onAbrirNorma?: (referencia: string) => void;
-  onNotificar?: (mensaje: string, tipo?: 'success' | 'info') => void;
+  onNotificar?: NotificarFn;
   accionDestacadaId?: string | null;
 }
 
